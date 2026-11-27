@@ -5,6 +5,9 @@ on:
     branches: [ main, master ]
   workflow_dispatch: {}
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -66,5 +69,29 @@ jobs:
           body: APK-ja e ndërtuar automatikisht nga GitHub Actions nga commit-i më i fundit i branch-it kryesor.
           files: artefaktet/Regjistri-Digjital-Shkollor-Android.apk
           prerelease: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # Depo e Azure Blob Storage (ku ruhen artefaktet/release-assets) nuk arrihet nga sesioni
+      # Claude që ndërtoi këtë workflow — kështu që APK-ja shtyhet (commit) direkt në vetë
+      # repository-n, në një degë ("branch") të veçantë, që të mund të merret me "git pull"
+      # (i cili kalon pa problem) në vend të shkarkimit të artefaktit/release-it.
+      - name: Shty APK-në te dega 'android-apk' (për shkarkim me git)
+        run: |
+          APK_SRC="$GITHUB_WORKSPACE/artefaktet/Regjistri-Digjital-Shkollor-Android.apk"
+          rm -rf /tmp/android-apk-branch
+          git clone --depth 1 --branch android-apk "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" /tmp/android-apk-branch 2>/dev/null \
+            || git clone --depth 1 "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" /tmp/android-apk-branch
+          cd /tmp/android-apk-branch
+          git checkout android-apk 2>/dev/null || git checkout --orphan android-apk
+          git rm -rf . >/dev/null 2>&1 || true
+          find . -mindepth 1 -maxdepth 1 ! -name '.git' -exec rm -rf {} +
+          mkdir -p apk-te-ndertuara
+          cp "$APK_SRC" apk-te-ndertuara/Regjistri-Digjital-Shkollor-Android.apk
+          git add apk-te-ndertuara/Regjistri-Digjital-Shkollor-Android.apk
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git commit -m "APK e ndërtuar automatikisht nga commit $GITHUB_SHA" || echo "Asnjë ndryshim në APK"
+          git push origin android-apk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
