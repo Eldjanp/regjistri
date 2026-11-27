@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import Krye from '../components/Krye';
 import Fletushke from '../components/Fletushke';
-import { listoKlasat, listoTeGjithaLendet, merrNotatVjetore, ruajNotenVjetore } from '../lib/data';
+import { listoKlasat, listoTeGjithaLendet, merrNotatPerfundimtare, ruajFushenENotesPerfundimtare } from '../lib/data';
 
 const NGJYRAT_SFOND = ['#FF6B6B', '#5C7CFA', '#2EC4B6', '#FFB03A', '#C965D9', '#37B24D'];
 const SHKALLA = ['4', '5', '6', '7', '8', '9', '10'];
@@ -70,6 +70,9 @@ export function NotaVjetoreLendet() {
   );
 }
 
+// Tregon: Vjetore Nvv / Vjetore Ntv (automatike, mesatarja e 3 periudhave — vetëm për lexim),
+// Nvp (nota e provimit vjetor — e EDITUESHME), dhe Nota Përfundimtare (automatike, formula
+// zyrtare nvv×0.4 + ntv×0.4 + nvp×0.2, e theksuar). Prekja e rreshtit hap detajet p1/p2/p3.
 export default function NotaVjetoreGrid() {
   const { klaseId: klaseIdStr, lendeId: lendeIdStr } = useParams();
   const klaseId = Number(klaseIdStr);
@@ -78,21 +81,25 @@ export default function NotaVjetoreGrid() {
   const [klase, setKlase] = useState(null);
   const [lende, setLende] = useState(null);
   const [rreshtat, setRreshtat] = useState(null);
-  const [duke, setDuke] = useState(null); // nxenesId
+  const [duke, setDuke] = useState(null); // rreshti i plotë { nxenes, nota }
+  const [dukeNvp, setDukeNvp] = useState(false);
 
-  async function ringarko() { setRreshtat(await merrNotatVjetore(klaseId, lendeId)); }
+  async function ringarko() { setRreshtat(await merrNotatPerfundimtare(klaseId, lendeId)); }
   useEffect(() => {
     listoKlasat().then(ks => setKlase(ks.find(k => k.id === klaseId) || null));
     listoTeGjithaLendet().then(ls => setLende(ls.find(l => l.id === lendeId) || null));
     ringarko();
   }, [klaseId, lendeId]);
 
-  async function vendos(vlera) {
+  const vitId = klase ? klase.vit_shkollor_id : null;
+
+  async function vendosNvp(vlera) {
     if (!duke) return;
-    const vitId = klase ? klase.vit_shkollor_id : null;
-    await ruajNotenVjetore({ nxenesId: duke, klaseId, lendeId, vitId, nota: vlera || null });
-    setDuke(null);
-    ringarko();
+    await ruajFushenENotesPerfundimtare({ nxenesId: duke.nxenes.id, klaseId, lendeId, vitId, fusha: 'vjetore_nvp', vlera: vlera || null });
+    setDukeNvp(false);
+    const i = await merrNotatPerfundimtare(klaseId, lendeId);
+    setRreshtat(i);
+    setDuke(i.find(r => r.nxenes.id === duke.nxenes.id) || null);
   }
 
   if (rreshtat === null) return (
@@ -110,14 +117,15 @@ export default function NotaVjetoreGrid() {
         {rreshtat.length > 0 && (
           <div className="mbeshtjellesi-tabele">
             <table className="regjistri-tabele">
-              <thead><tr><th>Nxënësi</th><th>Nota Vjetore</th></tr></thead>
+              <thead><tr><th>Nxënësi</th><th>Nvv</th><th>Ntv</th><th>Nvp</th><th>Përfundimtare</th></tr></thead>
               <tbody>
                 {rreshtat.map(r => (
-                  <tr key={r.nxenes.id}>
+                  <tr key={r.nxenes.id} onClick={() => setDuke(r)}>
                     <td>{r.nxenes.emri} {r.nxenes.mbiemri}</td>
-                    <td onClick={() => setDuke(r.nxenes.id)}>
-                      <span className="qeliza-vlere">{(r.rreshti && r.rreshti.nota) || '–'}</span>
-                    </td>
+                    <td><span className="qeliza-vlere qeliza-vetem-lexim">{(r.nota && r.nota.vjetore_nvv) || '–'}</span></td>
+                    <td><span className="qeliza-vlere qeliza-vetem-lexim">{(r.nota && r.nota.vjetore_nvt) || '–'}</span></td>
+                    <td><span className="qeliza-vlere">{(r.nota && r.nota.vjetore_nvp) || '–'}</span></td>
+                    <td><strong className="qeliza-vlere">{(r.nota && r.nota.nota_perfundimtare) || '–'}</strong></td>
                   </tr>
                 ))}
               </tbody>
@@ -126,12 +134,47 @@ export default function NotaVjetoreGrid() {
         )}
       </div>
 
-      {duke && (
-        <Fletushke titulli="Vendos Notën Vjetore" onMbyll={() => setDuke(null)}>
-          <div className="rrjeti-shkalla">
-            {SHKALLA.map(v => <button key={v} onClick={() => vendos(v)}>{v}</button>)}
+      {duke && !dukeNvp && (
+        <Fletushke titulli={`${duke.nxenes.emri} ${duke.nxenes.mbiemri}`} onMbyll={() => setDuke(null)}>
+          <div className="lista-temash">
+            {['p1', 'p2', 'p3'].map(p => (
+              <div key={p} className="rreshti-teme">
+                <div>
+                  <div className="tema-teksti">Periudha {p === 'p1' ? 'I' : p === 'p2' ? 'II' : 'III'}</div>
+                  <div className="tema-data">
+                    Nvv: {(duke.nota && duke.nota[`${p}_nvv`]) || '–'} · Ntv: {(duke.nota && duke.nota[`${p}_nvt`]) || '–'}
+                  </div>
+                </div>
+              </div>
+            ))}
           </div>
-          <button className="buton-sekondar" onClick={() => vendos('')}>Fshi Vlerën</button>
+          <div className="fusha" style={{ marginTop: 16 }}>
+            <label>Vjetore Nvv (automatike)</label>
+            <div className="qeliza-vlere qeliza-vetem-lexim">{(duke.nota && duke.nota.vjetore_nvv) || '–'}</div>
+          </div>
+          <div className="fusha">
+            <label>Vjetore Ntv (automatike)</label>
+            <div className="qeliza-vlere qeliza-vetem-lexim">{(duke.nota && duke.nota.vjetore_nvt) || '–'}</div>
+          </div>
+          <div className="fusha">
+            <label>Nvp (nota e provimit vjetor)</label>
+            <button className="buton-plote" onClick={() => setDukeNvp(true)}>
+              {(duke.nota && duke.nota.vjetore_nvp) || 'Vendos vlerën'}
+            </button>
+          </div>
+          <div className="fusha">
+            <label>Nota Përfundimtare (automatike)</label>
+            <div className="qeliza-vlere qeliza-vetem-lexim"><strong>{(duke.nota && duke.nota.nota_perfundimtare) || '–'}</strong></div>
+          </div>
+        </Fletushke>
+      )}
+
+      {duke && dukeNvp && (
+        <Fletushke titulli="Vendos Nvp" onMbyll={() => setDukeNvp(false)}>
+          <div className="rrjeti-shkalla">
+            {SHKALLA.map(v => <button key={v} onClick={() => vendosNvp(v)}>{v}</button>)}
+          </div>
+          <button className="buton-sekondar" onClick={() => vendosNvp('')}>Fshi Vlerën</button>
         </Fletushke>
       )}
     </>

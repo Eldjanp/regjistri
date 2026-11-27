@@ -3,7 +3,7 @@ import Krye from '../components/Krye';
 import Fletushke from '../components/Fletushke';
 import {
   listoTeGjithNxenesit, shtoNxenesin, perditesoNxenesin, fshiNxenesin,
-  vendosKlasatENxenesit, listoKlasat
+  vendosKlasenENxenesit, listoKlasat
 } from '../lib/data';
 
 export default function Nxenesit() {
@@ -61,12 +61,12 @@ export default function Nxenesit() {
 function FormularNxenesi({ nxenesi, klasat, onMbyll, onRuajtur, onFshive }) {
   const [emri, setEmri] = useState(nxenesi?.emri || '');
   const [mbiemri, setMbiemri] = useState(nxenesi?.mbiemri || '');
-  const [klasatZgjedhura, setKlasatZgjedhura] = useState((nxenesi?.klasat || []).map(k => k.id));
+  // Vetëm NJË klasë e zgjedhur — njësoj si kufizimi i desktop-it (çdo nxënës i përket vetëm
+  // një klase për vit shkollor, UNIQUE(nxenes_id, vit_shkollor_id)).
+  const [klaseZgjedhur, setKlaseZgjedhur] = useState((nxenesi?.klasat || [])[0]?.id || null);
 
-  function ndryshoKlasen(klaseId) {
-    setKlasatZgjedhura(aktuale =>
-      aktuale.includes(klaseId) ? aktuale.filter(id => id !== klaseId) : [...aktuale, klaseId]
-    );
+  function zgjidhKlasen(klaseId) {
+    setKlaseZgjedhur(aktuale => (aktuale === klaseId ? null : klaseId));
   }
 
   async function ruaj() {
@@ -78,7 +78,7 @@ function FormularNxenesi({ nxenesi, klasat, onMbyll, onRuajtur, onFshive }) {
       const r = await shtoNxenesin({ emri, mbiemri });
       id = r.id;
     }
-    await vendosKlasatENxenesit(id, klasatZgjedhura);
+    await vendosKlasenENxenesit(id, klaseZgjedhur);
     onRuajtur();
   }
 
@@ -93,17 +93,17 @@ function FormularNxenesi({ nxenesi, klasat, onMbyll, onRuajtur, onFshive }) {
       <div className="fusha"><label>Emri</label><input autoFocus value={emri} onChange={e => setEmri(e.target.value)} /></div>
       <div className="fusha"><label>Mbiemri</label><input value={mbiemri} onChange={e => setMbiemri(e.target.value)} /></div>
       <div className="fusha">
-        <label>Klasat</label>
+        <label>Klasa</label>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
           {klasat.map(k => (
             <button
               key={k.id}
-              onClick={() => ndryshoKlasen(k.id)}
+              onClick={() => zgjidhKlasen(k.id)}
               style={{
                 padding: '8px 14px', borderRadius: 999, fontWeight: 700, fontSize: 13,
                 border: '1.5px solid var(--kufi)',
-                background: klasatZgjedhura.includes(k.id) ? 'var(--ngjyra-4)' : '#fff',
-                color: klasatZgjedhura.includes(k.id) ? '#fff' : 'var(--tekst)'
+                background: klaseZgjedhur === k.id ? 'var(--ngjyra-4)' : '#fff',
+                color: klaseZgjedhur === k.id ? '#fff' : 'var(--tekst)'
               }}
             >
               {k.emri}

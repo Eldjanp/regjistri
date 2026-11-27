@@ -1,5 +1,9 @@
 // Pyetje (queries) mbi të dhënat e ruajtura lokalisht — e gjithë logjika që lidh klasat,
 // lëndët, nxënësit dhe regjistrin me njëra-tjetrën, e ndërtuar mbi shtresën e IndexedDB (idb.js).
+//
+// E RËNDËSISHME: strukturat e rreshtave këtu PËRPUTHEN SAKTËSISHT me skemën reale të bazës SQLite
+// të aplikacionit desktop (backend/db/database.js), që backup-i JSON të funksionojë në të dy
+// drejtimet (desktop→telefon DHE telefon→desktop) pa humbje apo gabime gjatë rikthimit.
 import { merrTe, ruaj, fshi, idENre } from './idb';
 
 const TE_GJITHA = [
@@ -16,21 +20,6 @@ export async function listoKlasat() {
     .sort((a, b) => (a.niveli - b.niveli) || a.emri.localeCompare(b.emri, 'sq'));
 }
 
-// Lëndët e një klase llogariten nga çdo rresht i regjistrit (kolona datash, tema, hyrje, nota
-// përfundimtare, shënime datash) që i referohet kësaj klase — s'ka tabelë të veçantë
-// "klasa-lëndë" në formatin e backup-it, pra ekzistenca e të dhënave ËSHTË vetë lidhja.
-export async function listoLendetEKlases(klaseId) {
-  const t = await merrTe(['lendet', 'regjistriKolonatDatash', 'regjistriTemaShenime', 'regjistriHyrje', 'notatPerfundimtare', 'regjistriShenimeDate']);
-  const idSet = new Set();
-  for (const tabela of [t.regjistriKolonatDatash, t.regjistriTemaShenime, t.regjistriHyrje, t.notatPerfundimtare, t.regjistriShenimeDate]) {
-    for (const r of tabela) {
-      if (r.klase_id === klaseId) idSet.add(r.lende_id);
-    }
-  }
-  const lendetById = Object.fromEntries(t.lendet.map(l => [l.id, l]));
-  return [...idSet].map(id => lendetById[id]).filter(Boolean).sort((a, b) => a.emri.localeCompare(b.emri, 'sq'));
-}
-
 export async function listoNxenesitEKlases(klaseId) {
   const t = await merrTe(['nxenesit', 'caktimetKlase']);
   const idSet = new Set(t.caktimetKlase.filter(c => c.klase_id === klaseId).map(c => c.nxenes_id));
@@ -44,34 +33,41 @@ function filtroPer(rreshtat, klaseId, lendeId, periudha) {
 }
 
 export async function merrPeriudhatEDisponueshme(klaseId, lendeId) {
-  const t = await merrTe(['regjistriKolonatDatash', 'regjistriTemaShenime', 'notatPerfundimtare']);
+  const t = await merrTe(['regjistriKolonatDatash', 'regjistriTemaShenime']);
   const set = new Set();
-  for (const tabela of [t.regjistriKolonatDatash, t.regjistriTemaShenime, t.notatPerfundimtare]) {
+  for (const tabela of [t.regjistriKolonatDatash, t.regjistriTemaShenime]) {
     for (const r of tabela) if (r.klase_id === klaseId && r.lende_id === lendeId) set.add(r.periudha);
   }
-  if (set.size === 0) set.add('p1');
+  set.add('p1'); set.add('p2'); set.add('p3'); // gjithmonë lejo të tria, si në desktop
   return [...set].sort();
 }
 
-export async function merrTemat(klaseId, lendeId, periudha) {
-  const t = await merrTe(['regjistriTemaShenime']);
-  return filtroPer(t.regjistriTemaShenime, klaseId, lendeId, periudha)
-    .sort((a, b) => (a.data || '').localeCompare(b.data || ''));
+// ============== Tema Mësimore (PËR-NXËNËS — një rresht i vetëm për nxënës+lëndë+vit+periudhë,
+// njësoj si tabela "regjistri_tema_shenime" e desktop-it: nxenes_id, data, tema_mesimore, shenime) ==============
+export async function merrTemenEKlases(klaseId, lendeId, periudha) {
+  const [nxenesit, t] = await Promise.all([
+    listoNxenesitEKlases(klaseId),
+    merrTe(['regjistriTemaShenime'])
+  ]);
+  const temat = filtroPer(t.regjistriTemaShenime, klaseId, lendeId, periudha);
+  return nxenesit.map(nx => ({
+    nxenes: nx,
+    temaShenime: temat.find(x => x.nxenes_id === nx.id) || null
+  }));
 }
 
-export async function shtoTeme({ klaseId, lendeId, vitId, periudha, data, temaMesimore }) {
-  const rreshti = {
-    id: idENre(), klase_id: klaseId, lende_id: lendeId, vit_shkollor_id: vitId,
-    periudha, data, tema_mesimore: temaMesimore
-  };
+export async function ruajTemenENxenesit({ nxenesId, klaseId, lendeId, vitId, periudha, data, temaMesimore, shenime }) {
+  const t = await merrTe(['regjistriTemaShenime']);
+  const ekzistuesja = t.regjistriTemaShenime.find(x =>
+    x.nxenes_id === nxenesId && x.lende_id === lendeId && x.vit_shkollor_id === vitId && x.periudha === periudha);
+  const rreshti = ekzistuesja
+    ? { ...ekzistuesja, klase_id: klaseId, data: data || null, tema_mesimore: temaMesimore || '', shenime: shenime ?? ekzistuesja.shenime ?? '' }
+    : { id: idENre(), nxenes_id: nxenesId, klase_id: klaseId, lende_id: lendeId, vit_shkollor_id: vitId, periudha, data: data || null, tema_mesimore: temaMesimore || '', shenime: shenime || '' };
   await ruaj('regjistriTemaShenime', rreshti);
   return rreshti;
 }
 
-export async function fshiTemen(id) {
-  await fshi('regjistriTemaShenime', id);
-}
-
+// ============== Regjistri (nota/mungesa) ==============
 export async function merrGridinERegjistrit(klaseId, lendeId, periudha) {
   const [nxenesit, t] = await Promise.all([
     listoNxenesitEKlases(klaseId),
@@ -89,6 +85,8 @@ export async function merrGridinERegjistrit(klaseId, lendeId, periudha) {
   return { datat, rreshtat };
 }
 
+// vlera: '1'-'10' (notë) ose 'M' (mungesë) — fusha "lloji" ("note"/"mungese") e tabelës
+// regjistri_hyrje e desktop-it ESHTE E DETYRUESHME (NOT NULL), prandaj e vendosim gjithmonë.
 export async function vendosHyrje({ nxenesId, klaseId, lendeId, vitId, periudha, data, vlera }) {
   const t = await merrTe(['regjistriHyrje']);
   const ekzistuesja = t.regjistriHyrje.find(h =>
@@ -98,9 +96,10 @@ export async function vendosHyrje({ nxenesId, klaseId, lendeId, vitId, periudha,
     if (ekzistuesja) await fshi('regjistriHyrje', ekzistuesja.id);
     return null;
   }
+  const lloji = vlera.toUpperCase() === 'M' ? 'mungese' : 'note';
   const rreshti = ekzistuesja
-    ? { ...ekzistuesja, vlera }
-    : { id: idENre(), nxenes_id: nxenesId, klase_id: klaseId, lende_id: lendeId, vit_shkollor_id: vitId, periudha, data, vlera };
+    ? { ...ekzistuesja, vlera, lloji }
+    : { id: idENre(), nxenes_id: nxenesId, klase_id: klaseId, lende_id: lendeId, vit_shkollor_id: vitId, periudha, data, lloji, vlera };
   await ruaj('regjistriHyrje', rreshti);
   return rreshti;
 }
@@ -124,28 +123,62 @@ export async function fshiKolonenEDates(klaseId, lendeId, periudha, data) {
   for (const h of hyrjet) await fshi('regjistriHyrje', h.id);
 }
 
-export async function merrNotatPerfundimtare(klaseId, lendeId, periudha) {
+// ============== Notat Përfundimtare (NJË rresht për nxënës+lëndë+vit — JO për periudhë; vetë
+// periudha përcakton VETËM cilat 2 kolona (p{1,2,3}_nvv / p{1,2,3}_nvt) janë të editueshme) ==============
+const FUSHAT_E_LEJUARA_NOTA = [
+  'p1_nvv', 'p1_nvt', 'p2_nvv', 'p2_nvt', 'p3_nvv', 'p3_nvt',
+  'vjetore_nvv', 'vjetore_nvt', 'vjetore_nvp', 'nota_perfundimtare'
+];
+
+export async function merrNotatPerfundimtare(klaseId, lendeId) {
   const [nxenesit, t] = await Promise.all([
     listoNxenesitEKlases(klaseId),
     merrTe(['notatPerfundimtare'])
   ]);
-  const notat = filtroPer(t.notatPerfundimtare, klaseId, lendeId, periudha);
+  const notat = t.notatPerfundimtare.filter(n => n.klase_id === klaseId && n.lende_id === lendeId);
   return nxenesit.map(nx => ({
     nxenes: nx,
     nota: notat.find(n => n.nxenes_id === nx.id) || null
   }));
 }
 
-export async function ruajNotenPerfundimtare({ nxenesId, klaseId, lendeId, vitId, periudha, fusha, vlera }) {
+async function merrOseKrijoRreshtinENotave(nxenesId, klaseId, lendeId, vitId) {
   const t = await merrTe(['notatPerfundimtare']);
-  const ekzistuesja = t.notatPerfundimtare.find(n =>
-    n.nxenes_id === nxenesId && n.klase_id === klaseId && n.lende_id === lendeId &&
-    n.vit_shkollor_id === vitId && n.periudha === periudha);
-  const rreshti = ekzistuesja
-    ? { ...ekzistuesja, [fusha]: vlera }
-    : { id: idENre(), nxenes_id: nxenesId, klase_id: klaseId, lende_id: lendeId, vit_shkollor_id: vitId, periudha, nvv: null, ntp_dp: null, nvp: null, [fusha]: vlera };
+  return t.notatPerfundimtare.find(n => n.nxenes_id === nxenesId && n.klase_id === klaseId && n.lende_id === lendeId && n.vit_shkollor_id === vitId)
+    || { id: idENre(), nxenes_id: nxenesId, klase_id: klaseId, lende_id: lendeId, vit_shkollor_id: vitId };
+}
+
+// Vendos NJË fushë të vetme (si /nota-perfundimtare e desktop-it), pastaj rillogarit automatikisht
+// "vjetore_nvv/nvt" (mesatarja e p1/p2/p3) dhe "nota_perfundimtare" (formula zyrtare: nvv×0.4 +
+// nvt×0.4 + nvp×0.2), që vlerat e ruajtura të jenë GJITHMONË po ato që do të llogariste desktopi.
+export async function ruajFushenENotesPerfundimtare({ nxenesId, klaseId, lendeId, vitId, fusha, vlera }) {
+  if (!FUSHAT_E_LEJUARA_NOTA.includes(fusha)) throw new Error('Fushë e panjohur: ' + fusha);
+  let rreshti = await merrOseKrijoRreshtinENotave(nxenesId, klaseId, lendeId, vitId);
+  rreshti = { ...rreshti, [fusha]: vlera || null };
   await ruaj('notatPerfundimtare', rreshti);
-  return rreshti;
+  if (fusha.startsWith('p')) await rillogaritNotenVjetore(nxenesId, klaseId, lendeId, vitId);
+  else await rillogaritPerfundimin(nxenesId, klaseId, lendeId, vitId);
+  return merrOseKrijoRreshtinENotave(nxenesId, klaseId, lendeId, vitId);
+}
+
+function mesatarja(...vlerat) {
+  const numra = vlerat.map(v => parseFloat(v)).filter(v => !isNaN(v));
+  return numra.length > 0 ? String(Math.round(numra.reduce((a, b) => a + b, 0) / numra.length)) : null;
+}
+
+async function rillogaritNotenVjetore(nxenesId, klaseId, lendeId, vitId) {
+  let r = await merrOseKrijoRreshtinENotave(nxenesId, klaseId, lendeId, vitId);
+  r = { ...r, vjetore_nvv: mesatarja(r.p1_nvv, r.p2_nvv, r.p3_nvv), vjetore_nvt: mesatarja(r.p1_nvt, r.p2_nvt, r.p3_nvt) };
+  await ruaj('notatPerfundimtare', r);
+  await rillogaritPerfundimin(nxenesId, klaseId, lendeId, vitId);
+}
+
+// Formula zyrtare (njësoj si desktop-i): (NVV×0.4) + (NVT×0.4) + (NVP×0.2), e rrumbullakosur
+async function rillogaritPerfundimin(nxenesId, klaseId, lendeId, vitId) {
+  let r = await merrOseKrijoRreshtinENotave(nxenesId, klaseId, lendeId, vitId);
+  const nvv = parseFloat(r.vjetore_nvv), nvt = parseFloat(r.vjetore_nvt), nvp = parseFloat(r.vjetore_nvp);
+  const perfundimtare = (!isNaN(nvv) && !isNaN(nvt) && !isNaN(nvp)) ? String(Math.round(nvv * 0.4 + nvt * 0.4 + nvp * 0.2)) : null;
+  await ruaj('notatPerfundimtare', { ...r, nota_perfundimtare: perfundimtare });
 }
 
 export async function ekzistojneTeDhena() {
@@ -188,8 +221,12 @@ export async function shtoLenden(emri) {
   return rreshti;
 }
 
+// E RËNDËSISHME: RUAJ fushat ekzistuese (p.sh. mesues_id/mesues_emri të ardhura nga desktop-i),
+// mos i mbishkruaj me vetëm {id, emri} — ndryshe humbasin në eksportimin e ardhshëm të backup-it.
 export async function riemertoLenden(id, emri) {
-  await ruaj('lendet', { id, emri: emri.trim() });
+  const t = await merrTe(['lendet']);
+  const ekzistuesja = t.lendet.find(l => l.id === id);
+  await ruaj('lendet', { ...(ekzistuesja || {}), id, emri: emri.trim() });
 }
 
 export async function fshiLenden(id) {
@@ -214,8 +251,12 @@ export async function shtoNxenesin({ emri, mbiemri }) {
   return rreshti;
 }
 
+// RUAJ fushat ekzistuese (amzë, datëlindja, adresa, emri/telefoni i prindit, gjinia — të ardhura
+// nga desktop-i) — mos i mbishkruaj me vetëm {id, emri, mbiemri}.
 export async function perditesoNxenesin(id, { emri, mbiemri }) {
-  await ruaj('nxenesit', { id, emri: emri.trim(), mbiemri: (mbiemri || '').trim() });
+  const t = await merrTe(['nxenesit']);
+  const ekzistuesi = t.nxenesit.find(n => n.id === id);
+  await ruaj('nxenesit', { ...(ekzistuesi || {}), id, emri: emri.trim(), mbiemri: (mbiemri || '').trim() });
 }
 
 export async function fshiNxenesin(id) {
@@ -224,17 +265,17 @@ export async function fshiNxenesin(id) {
   await fshi('nxenesit', id);
 }
 
-export async function vendosKlasatENxenesit(nxenesId, klaseIdsTeReja) {
-  const t = await merrTe(['caktimetKlase']);
-  const ekzistueset = t.caktimetKlase.filter(c => c.nxenes_id === nxenesId);
-  for (const c of ekzistueset) {
-    if (!klaseIdsTeReja.includes(c.klase_id)) await fshi('caktimetKlase', c.id);
-  }
-  for (const klaseId of klaseIdsTeReja) {
-    if (!ekzistueset.find(c => c.klase_id === klaseId)) {
-      await ruaj('caktimetKlase', { id: idENre(), nxenes_id: nxenesId, klase_id: klaseId });
-    }
-  }
+// Çdo nxënës mund të jetë NË VETËM NJË klasë për një vit shkollor të caktuar — pikërisht siç e
+// kufizon desktopi (UNIQUE(nxenes_id, vit_shkollor_id) te tabela caktimet_klase). Prandaj këtu
+// zgjedhja është NJË klasë e vetme, jo listë — që mos krijohen rreshta që desktopi do t'i
+// refuzonte (ose do t'i mbishkruante në heshtje) gjatë rikthimit të backup-it.
+export async function vendosKlasenENxenesit(nxenesId, klaseId) {
+  const t = await merrTe(['caktimetKlase', 'klasat']);
+  for (const c of t.caktimetKlase.filter(c => c.nxenes_id === nxenesId)) await fshi('caktimetKlase', c.id);
+  if (!klaseId) return;
+  const klase = t.klasat.find(k => k.id === klaseId);
+  if (!klase) return;
+  await ruaj('caktimetKlase', { id: idENre(), nxenes_id: nxenesId, klase_id: klaseId, vit_shkollor_id: klase.vit_shkollor_id });
 }
 
 // ============== Klasat (krijim i ri) ==============
@@ -246,28 +287,6 @@ export async function shtoKlasen({ emri, niveli, vitShkollorId }) {
 
 export async function fshiKlasen(klaseId) {
   await fshi('klasat', klaseId);
-}
-
-// ============== Nota Vjetore (vetëm në telefon — shih idb.js: STORES_BACKUP) ==============
-export async function merrNotatVjetore(klaseId, lendeId) {
-  const [nxenesit, t] = await Promise.all([
-    listoNxenesitEKlases(klaseId),
-    merrTe(['notaVjetore'])
-  ]);
-  return nxenesit.map(nx => ({
-    nxenes: nx,
-    rreshti: t.notaVjetore.find(r => r.nxenes_id === nx.id && r.klase_id === klaseId && r.lende_id === lendeId) || null
-  }));
-}
-
-export async function ruajNotenVjetore({ nxenesId, klaseId, lendeId, vitId, nota }) {
-  const t = await merrTe(['notaVjetore']);
-  const ekzistuesja = t.notaVjetore.find(r => r.nxenes_id === nxenesId && r.klase_id === klaseId && r.lende_id === lendeId);
-  const rreshti = ekzistuesja
-    ? { ...ekzistuesja, nota }
-    : { id: idENre(), nxenes_id: nxenesId, klase_id: klaseId, lende_id: lendeId, vit_shkollor_id: vitId, nota };
-  await ruaj('notaVjetore', rreshti);
-  return rreshti;
 }
 
 export { TE_GJITHA };

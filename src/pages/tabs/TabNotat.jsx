@@ -1,26 +1,30 @@
 import React, { useEffect, useState } from 'react';
 import Fletushke from '../../components/Fletushke';
-import { merrNotatPerfundimtare, ruajNotenPerfundimtare } from '../../lib/data';
+import { merrNotatPerfundimtare, ruajFushenENotesPerfundimtare } from '../../lib/data';
 
 const SHKALLA = ['4', '5', '6', '7', '8', '9', '10'];
-const FUSHAT = [
-  { kyci: 'nvv', etiketa: 'NVv' },
-  { kyci: 'ntp_dp', etiketa: 'NTp/Dp' },
-  { kyci: 'nvp', etiketa: 'NVp' }
-];
 
+// Vetëm 2 kolona për periudhë — Nvv (vlerësim i vazhduar) dhe Ntv (vlerësim me test) — njësoj
+// si desktop-i (p{1,2,3}_nvv / p{1,2,3}_nvt). Këto vlera përdoren më pas te "Nota Vjetore".
 export default function TabNotat({ klaseId, lendeId, vitId, periudha }) {
   const [rreshtat, setRreshtat] = useState(null);
   const [duke, setDuke] = useState(null); // { nxenesId, fusha, etiketa }
 
+  const fushaNvv = `${periudha}_nvv`;
+  const fushaNtv = `${periudha}_nvt`;
+  const FUSHAT = [
+    { kyci: fushaNvv, etiketa: 'Nvv' },
+    { kyci: fushaNtv, etiketa: 'Ntv' }
+  ];
+
   async function ringarko() {
-    setRreshtat(await merrNotatPerfundimtare(klaseId, lendeId, periudha));
+    setRreshtat(await merrNotatPerfundimtare(klaseId, lendeId));
   }
   useEffect(() => { ringarko(); }, [klaseId, lendeId, periudha]);
 
   async function vendos(vlera) {
     if (!duke) return;
-    await ruajNotenPerfundimtare({ nxenesId: duke.nxenesId, klaseId, lendeId, vitId, periudha, fusha: duke.fusha, vlera: vlera || null });
+    await ruajFushenENotesPerfundimtare({ nxenesId: duke.nxenesId, klaseId, lendeId, vitId, fusha: duke.fusha, vlera: vlera || null });
     setDuke(null);
     ringarko();
   }

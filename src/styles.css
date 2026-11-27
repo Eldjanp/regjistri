@@ -261,6 +261,7 @@ table.regjistri-tabele th:first-child, table.regjistri-tabele td:first-child {
 }
 table.regjistri-tabele thead th { background: #F5F3FC; font-size: 11px; color: var(--tekst-zbehte); }
 .qeliza-vlere { font-weight: 800; color: var(--ngjyra-4); }
+.qeliza-vetem-lexim { opacity: 0.65; }
 
 /* ---------- Formularë ---------- */
 .fusha { margin-bottom: 18px; }

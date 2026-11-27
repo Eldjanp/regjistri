@@ -4,9 +4,11 @@
 // kështu që një backup i bërë në kompjuter importohet direkt këtu pa asnjë konvertim.
 
 const DB_NAME = 'regjistri-shkollor';
-const DB_VERSION = 2;
+const DB_VERSION = 3;
 
-// Storet që eksportohen/importohen në backup-in JSON, njësoj si desktop-i.
+// Storet që eksportohen/importohen në backup-in JSON, njësoj si desktop-i. ("notaVjetore" nuk
+// ekziston si tabelë në desktop — u hoq, pasi "nota vjetore" tani llogaritet nga fushat
+// vjetore_nvv/vjetore_nvt/vjetore_nvp/nota_perfundimtare brenda vetë "notatPerfundimtare".)
 export const STORES_BACKUP = [
   'viteShkollore',
   'klasat',
@@ -18,8 +20,7 @@ export const STORES_BACKUP = [
   'regjistriTemaShenime',
   'regjistriShenimeDate',
   'notatPerfundimtare',
-  'orariMesimor',
-  'notaVjetore'
+  'orariMesimor'
 ];
 
 // Storet lokale (vetëm në telefon) që NUK bëjnë pjesë te backup-i i përbashkët me desktop-in —
@@ -41,6 +42,10 @@ function hapDB() {
         if (!db.objectStoreNames.contains(emri)) {
           db.createObjectStore(emri, { keyPath: 'id' });
         }
+      }
+      // Hiq store-in e vjetër "notaVjetore" (ishte i trilluar, s'ekziston te desktop-i).
+      if (db.objectStoreNames.contains('notaVjetore')) {
+        db.deleteObjectStore('notaVjetore');
       }
     };
     req.onsuccess = () => resolve(req.result);
@@ -121,6 +126,6 @@ export function idENre() {
 export async function eksportoNeJSON() {
   const tDhena = await merrTe(STORES_BACKUP);
   tDhena.eksportuarMe = new Date().toISOString();
-  tDhena.versioni = 2;
+  tDhena.versioni = 3;
   return tDhena;
 }

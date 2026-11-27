@@ -1,51 +1,63 @@
 import React, { useEffect, useState } from 'react';
 import Fletushke from '../../components/Fletushke';
-import { merrTemat, shtoTeme, fshiTemen } from '../../lib/data';
+import { merrTemenEKlases, ruajTemenENxenesit } from '../../lib/data';
 import { shfaqDataPlote, parseDataFleksibel, sotISO } from '../../lib/datat';
 
-const NGJYRA_PIKE = ['#FF6B6B', '#FFB03A', '#2EC4B6', '#5C7CFA', '#C965D9'];
-
+// NJË rresht për NXËNËS (jo një listë e përbashkët klase), njësoj si tabela "regjistri_tema_shenime"
+// e desktop-it (nxenes_id, data, tema_mesimore, shenime — një i vetëm për çdo periudhë).
 export default function TabTemat({ klaseId, lendeId, vitId, periudha, vitEmri }) {
-  const [temat, setTemat] = useState(null);
-  const [duke, setDuke] = useState(false);
+  const [rreshtat, setRreshtat] = useState(null);
+  const [duke, setDuke] = useState(null); // nxenesId
   const [titulliTeme, setTitulliTeme] = useState('');
   const [dataTeme, setDataTeme] = useState('');
+  const [shenimeTeme, setShenimeTeme] = useState('');
 
   async function ringarko() {
-    setTemat(await merrTemat(klaseId, lendeId, periudha));
+    setRreshtat(await merrTemenEKlases(klaseId, lendeId, periudha));
   }
   useEffect(() => { ringarko(); }, [klaseId, lendeId, periudha]);
 
+  function hap(r) {
+    setDuke(r.nxenes.id);
+    setTitulliTeme(r.temaShenime ? r.temaShenime.tema_mesimore || '' : '');
+    setDataTeme(r.temaShenime && r.temaShenime.data ? shfaqDataPlote(r.temaShenime.data) : '');
+    setShenimeTeme(r.temaShenime ? r.temaShenime.shenime || '' : '');
+  }
+
   async function ruaj() {
+    if (!duke) return;
     const dataISO = parseDataFleksibel(dataTeme, vitEmri) || sotISO();
-    if (!titulliTeme.trim()) return;
-    await shtoTeme({ klaseId, lendeId, vitId, periudha, data: dataISO, temaMesimore: titulliTeme.trim() });
-    setTitulliTeme(''); setDataTeme(''); setDuke(false);
+    await ruajTemenENxenesit({
+      nxenesId: duke, klaseId, lendeId, vitId, periudha,
+      data: dataISO, temaMesimore: titulliTeme.trim(), shenime: shenimeTeme.trim()
+    });
+    setDuke(null);
     ringarko();
   }
 
+  if (rreshtat === null) return <div className="bosh-info">Duke u ngarkuar…</div>;
+  if (rreshtat.length === 0) return <div className="bosh-info">Kjo klasë s'ka ende nxënës në të dhënat e importuara.</div>;
+
   return (
     <>
-      {temat === null && <div className="bosh-info">Duke u ngarkuar…</div>}
-      {temat && temat.length === 0 && (
-        <div className="bosh-info">S'ka ende asnjë temë të shtuar për këtë periudhë. Prek "+" për të shtuar.</div>
-      )}
-      {temat && temat.length > 0 && (
-        <div className="lista-temash">
-          {temat.map((t, i) => (
-            <div key={t.id} className="rreshti-teme" onClick={() => { if (confirm('Fshi këtë temë?')) fshiTemen(t.id).then(ringarko); }}>
-              <span className="pike-ngjyre" style={{ background: NGJYRA_PIKE[i % NGJYRA_PIKE.length] }} />
-              <div>
-                <div className="tema-teksti">{t.tema_mesimore}</div>
-                <div className="tema-data">{shfaqDataPlote(t.data)}</div>
+      <div className="lista-temash">
+        {rreshtat.map(r => (
+          <div key={r.nxenes.id} className="rreshti-teme" onClick={() => hap(r)}>
+            <span className="pike-ngjyre" style={{ background: r.temaShenime && r.temaShenime.tema_mesimore ? '#2EC4B6' : '#C9CDD6' }} />
+            <div>
+              <div className="tema-teksti">{r.nxenes.emri} {r.nxenes.mbiemri}</div>
+              <div className="tema-data">
+                {r.temaShenime && r.temaShenime.tema_mesimore
+                  ? `${r.temaShenime.tema_mesimore}${r.temaShenime.data ? ' · ' + shfaqDataPlote(r.temaShenime.data) : ''}`
+                  : 'Pa temë të vendosur'}
               </div>
             </div>
-          ))}
-        </div>
-      )}
-      <button className="fab" onClick={() => setDuke(true)}>+</button>
+          </div>
+        ))}
+      </div>
+
       {duke && (
-        <Fletushke titulli="Shto Temë" onMbyll={() => setDuke(false)}>
+        <Fletushke titulli="Tema Mësimore" onMbyll={() => setDuke(null)}>
           <div className="fusha">
             <label>Titulli i temës</label>
             <input autoFocus value={titulliTeme} onChange={e => setTitulliTeme(e.target.value)} placeholder="P.sh. Formatimi i tekstit" />
@@ -53,6 +65,10 @@ export default function TabTemat({ klaseId, lendeId, vitId, periudha, vitEmri })
           <div className="fusha">
             <label>Data (dt.muaj ose dt.muaj.vit)</label>
             <input value={dataTeme} onChange={e => setDataTeme(e.target.value)} placeholder="p.sh. 04.12" inputMode="numeric" />
+          </div>
+          <div className="fusha">
+            <label>Shënime (opsionale)</label>
+            <input value={shenimeTeme} onChange={e => setShenimeTeme(e.target.value)} placeholder="Shënime shtesë" />
           </div>
           <button className="buton-plote" onClick={ruaj}>Ruaj</button>
         </Fletushke>
