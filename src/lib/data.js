@@ -42,47 +42,15 @@ export async function merrPeriudhatEDisponueshme(klaseId, lendeId) {
   return [...set].sort();
 }
 
-// ============== Tema Mësimore (PËR-NXËNËS — një rresht i vetëm për nxënës+lëndë+vit+periudhë,
-// njësoj si tabela "regjistri_tema_shenime" e desktop-it: nxenes_id, data, tema_mesimore, shenime.
-// KUJDES: desktopi lejon VETËM 1 temë për nxënës për periudhë (p1/p2/p3) — pra, brenda seksionit
-// "Tema" të telefonit, pamja grupohet/filtrohet sipas MUAJIT (nxjerrë nga fusha "data" e rreshtit),
-// por çdo nxënës prapë mund të ketë vetëm 1 temë regjistruar brenda së njëjtës periudhë. ==============
-export async function merrTemenEKlases(klaseId, lendeId, periudha) {
-  const [nxenesit, t] = await Promise.all([
-    listoNxenesitEKlases(klaseId),
-    merrTe(['regjistriTemaShenime'])
-  ]);
-  const temat = filtroPer(t.regjistriTemaShenime, klaseId, lendeId, periudha);
-  return nxenesit.map(nx => ({
-    nxenes: nx,
-    temaShenime: temat.find(x => x.nxenes_id === nx.id) || null
-  }));
-}
-
-export async function ruajTemenENxenesit({ nxenesId, klaseId, lendeId, vitId, periudha, data, temaMesimore, shenime }) {
-  const t = await merrTe(['regjistriTemaShenime']);
-  const ekzistuesja = t.regjistriTemaShenime.find(x =>
-    x.nxenes_id === nxenesId && x.lende_id === lendeId && x.vit_shkollor_id === vitId && x.periudha === periudha);
-  const rreshti = ekzistuesja
-    ? { ...ekzistuesja, klase_id: klaseId, data: data || null, tema_mesimore: temaMesimore || '', shenime: shenime ?? ekzistuesja.shenime ?? '' }
-    : { id: idENre(), nxenes_id: nxenesId, klase_id: klaseId, lende_id: lendeId, vit_shkollor_id: vitId, periudha, data: data || null, tema_mesimore: temaMesimore || '', shenime: shenime || '' };
-  await ruaj('regjistriTemaShenime', rreshti);
-  return rreshti;
-}
-
-// --- Muajt e vitit shkollor (për seksionin "Tema") ---
+// ============== Temat e Mësimit (PËR-KLASË, jo për nxënës — ditar i pakufizuar, i pavarur nga
+// periudhat/nxënësit, njësoj si tabela e re "temat_mesimit" e desktop-it: klase_id, lende_id,
+// vit_shkollor_id, data, tema_mesimore, shenime, krijuar_me. Shumë tema mund të ekzistojnë brenda
+// të njëjtit muaj — ndryshe nga fusha e vjetër "Tema Mësimore" e regjistrit (ajo mbetet, e
+// paprekur, 1/nxënës/periudhë, te store-i "regjistriTemaShenime"). ==============
 const EMRAT_E_MUAJVE = [
   'Janar', 'Shkurt', 'Mars', 'Prill', 'Maj', 'Qershor',
   'Korrik', 'Gusht', 'Shtator', 'Tetor', 'Nëntor', 'Dhjetor'
 ];
-
-// Harton muajin (1-12) në periudhën (trimestrin) përkatës — përdoret vetëm për të vendosur
-// AUTOMATIKISHT periudhën kur shtohet/ndryshohet një temë nga seksioni i ri "sipas muajit".
-export function periudhaPerMuaj(muaji) {
-  if (muaji >= 9 && muaji <= 12) return 'p1'; // Shtator–Dhjetor
-  if (muaji >= 1 && muaji <= 3) return 'p2';  // Janar–Mars
-  return 'p3';                                 // Prill–Gusht
-}
 
 // Kthen 12 muajt e vitit shkollor (p.sh. "2026-2027"), secili me vitin kalendarik që i përket
 // (Janar–Gusht → viti i dytë, Shtator–Dhjetor → viti i parë), njësoj si zgjedhësi i muajve.
@@ -111,20 +79,25 @@ function muajiKyciIDates(dataISO) {
   return `${pjeset[0]}-${pjeset[1]}`; // 'YYYY-MM'
 }
 
-// Të gjitha temat e klasës+lëndës (nga të 3 periudhat, për të gjithë nxënësit), gati për t'u
-// filtruar/grupuar sipas muajit në UI — pa e lidhur rreshtin me emrin e nxënësit në pamje.
-export async function merrTemateKlases(klaseId, lendeId) {
-  const t = await merrTe(['regjistriTemaShenime']);
-  return t.regjistriTemaShenime.filter(x =>
-    x.klase_id === klaseId && x.lende_id === lendeId && x.tema_mesimore && x.tema_mesimore.trim()
-  );
+export async function merrTemateMuajit(klaseId, lendeId, muajKyc) {
+  const t = await merrTe(['temaMesimit']);
+  return t.temaMesimit
+    .filter(x => x.klase_id === klaseId && x.lende_id === lendeId && muajiKyciIDates(x.data) === muajKyc)
+    .sort((a, b) => (b.data || '').localeCompare(a.data || '') || (b.id - a.id)); // më e fundit e para
 }
 
-export async function merrTemateMuajit(klaseId, lendeId, muajKyc) {
-  const temat = await merrTemateKlases(klaseId, lendeId);
-  return temat
-    .filter(x => muajiKyciIDates(x.data) === muajKyc)
-    .sort((a, b) => (b.data || '').localeCompare(a.data || '')); // më e fundit e para
+export async function shtoTemenEKlases({ klaseId, lendeId, vitId, data, temaMesimore, shenime }) {
+  const rreshti = {
+    id: idENre(), klase_id: klaseId, lende_id: lendeId, vit_shkollor_id: vitId,
+    data: data || null, tema_mesimore: (temaMesimore || '').trim(), shenime: (shenime || '').trim(),
+    krijuar_me: new Date().toISOString()
+  };
+  await ruaj('temaMesimit', rreshti);
+  return rreshti;
+}
+
+export async function fshiTemenEKlases(id) {
+  await fshi('temaMesimit', id);
 }
 
 // ============== Regjistri (nota/mungesa) ==============

@@ -82,10 +82,6 @@ export default function Login() {
         <button className="buton-plote" onClick={hyr} disabled={duke || !username || !fjalekalimi}>
           {duke ? 'Duke kontrolluar…' : 'Hyr'}
         </button>
-        <div style={{ marginTop: 20, fontSize: 12.5, color: 'var(--tekst-zbehte)', textAlign: 'center' }}>
-          Herën e parë? Username: <b>admin</b> · Fjalëkalimi: <b>admin123</b><br />
-          (ndryshoje menjëherë te "Përdoruesit" pasi të hysh)
-        </div>
       </div>
     </div>
   );

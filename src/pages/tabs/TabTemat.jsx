@@ -1,15 +1,14 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import Fletushke from '../../components/Fletushke';
 import {
-  listoNxenesitEKlases, merrTemateMuajit, ruajTemenENxenesit,
-  listoMuajtEVitit, etiketaMuaj, periudhaPerMuaj
+  merrTemateMuajit, shtoTemenEKlases, fshiTemenEKlases,
+  listoMuajtEVitit, etiketaMuaj
 } from '../../lib/data';
-import { shfaqDataPlote, parseDataFleksibel, sotISO } from '../../lib/datat';
+import { parseDataFleksibel, sotISO } from '../../lib/datat';
 
-// Seksioni "Tema": listë e thjeshtë e temave të mësuara, sipas MUAJIT (jo sipas periudhës —
-// periudhat zgjidhen vetëm te "Regjistri" dhe "Nota"), pa treguar emrin e nxënësit, e renditur
-// nga më e fundit e shtuar tek më e vjetra. (Nën kapuçin, çdo temë ruhet ende te një nxënës i
-// caktuar, pasi desktopi lejon vetëm 1 temë/nxënës/periudhë — ky është thjesht pamja e re.)
+// Seksioni "Tema": ditar i lëndës PËR KLASË (jo për nxënës) — listë e pakufizuar temash, sipas
+// MUAJIT (jo periudhës — periudhat zgjidhen vetëm te "Regjistri" dhe "Nota"), e renditur nga
+// tema e fundit e shtuar tek më e vjetra.
 export default function TabTemat({ klaseId, lendeId, vitId, vitEmri, lendeEmri }) {
   const muajtEVitit = useMemo(() => listoMuajtEVitit(vitEmri), [vitEmri]);
   const muajSot = sotISO().slice(0, 7);
@@ -20,9 +19,8 @@ export default function TabTemat({ klaseId, lendeId, vitId, vitEmri, lendeEmri }
   });
   const [dukeZgjedhMuajin, setDukeZgjedhMuajin] = useState(false);
   const [temat, setTemat] = useState(null);
-  const [nxenesit, setNxenesit] = useState([]);
 
-  const [dukeShtuar, setDukeShtuar] = useState(false); // false | 'zgjidhNxenesin' | nxenesId
+  const [dukeShtuar, setDukeShtuar] = useState(false);
   const [titulliTeme, setTitulliTeme] = useState('');
   const [dataTeme, setDataTeme] = useState('');
   const [shenimeTeme, setShenimeTeme] = useState('');
@@ -32,26 +30,19 @@ export default function TabTemat({ klaseId, lendeId, vitId, vitEmri, lendeEmri }
     setTemat(await merrTemateMuajit(klaseId, lendeId, muajKyc));
   }
   useEffect(() => { ringarko(); }, [klaseId, lendeId, muajKyc]);
-  useEffect(() => { listoNxenesitEKlases(klaseId).then(setNxenesit); }, [klaseId]);
 
   function hapPerShtim() {
     setTitulliTeme(''); setShenimeTeme('');
     setDataTeme(muajKyc ? `01.${muajKyc.split('-')[1]}.${muajKyc.split('-')[0]}` : '');
-    setDukeShtuar('zgjidhNxenesin');
-  }
-
-  function zgjidhNxenesin(nxenesId) {
-    setDukeShtuar(nxenesId);
+    setDukeShtuar(true);
   }
 
   async function ruaj() {
-    if (typeof dukeShtuar !== 'number' || !titulliTeme.trim()) return;
+    if (!titulliTeme.trim()) return;
     const dataISO = parseDataFleksibel(dataTeme, vitEmri) || sotISO();
-    const muaji = parseInt(dataISO.split('-')[1], 10);
-    const periudha = periudhaPerMuaj(muaji);
-    await ruajTemenENxenesit({
-      nxenesId: dukeShtuar, klaseId, lendeId, vitId, periudha,
-      data: dataISO, temaMesimore: titulliTeme.trim(), shenime: shenimeTeme.trim()
+    await shtoTemenEKlases({
+      klaseId, lendeId, vitId, data: dataISO,
+      temaMesimore: titulliTeme.trim(), shenime: shenimeTeme.trim()
     });
     setDukeShtuar(false);
     // kalo automatikisht te muaji i datës së ruajtur, që rreshti i ri të shfaqet menjëherë
@@ -59,10 +50,11 @@ export default function TabTemat({ klaseId, lendeId, vitId, vitEmri, lendeEmri }
     if (muajRiISaj !== muajKyc) setMuajKyc(muajRiISaj); else ringarko();
   }
 
-  const emriNxenesit = (id) => {
-    const nx = nxenesit.find(n => n.id === id);
-    return nx ? `${nx.emri} ${nx.mbiemri}` : '';
-  };
+  async function fshi(id) {
+    if (!confirm('Fshi këtë temë?')) return;
+    await fshiTemenEKlases(id);
+    ringarko();
+  }
 
   return (
     <>
@@ -80,7 +72,7 @@ export default function TabTemat({ klaseId, lendeId, vitId, vitEmri, lendeEmri }
       {temat && temat.length > 0 && (
         <div className="lista-temash">
           {temat.map(t => (
-            <div key={t.id} className="rreshti-teme">
+            <div key={t.id} className="rreshti-teme" onClick={() => { if (confirm('Fshi këtë temë?')) fshi(t.id); }}>
               <div>
                 <div className="tema-teksti">{t.tema_mesimore}</div>
                 <div className="tema-data">{etiketaMuaj(muajKyc)}</div>
@@ -108,21 +100,8 @@ export default function TabTemat({ klaseId, lendeId, vitId, vitEmri, lendeEmri }
         </Fletushke>
       )}
 
-      {dukeShtuar === 'zgjidhNxenesin' && (
-        <Fletushke titulli="Për cilin nxënës?" onMbyll={() => setDukeShtuar(false)}>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            {nxenesit.map(nx => (
-              <button key={nx.id} className="buton-sekondar" onClick={() => zgjidhNxenesin(nx.id)}>
-                {nx.emri} {nx.mbiemri}
-              </button>
-            ))}
-            {nxenesit.length === 0 && <div className="bosh-info">Kjo klasë s'ka ende nxënës.</div>}
-          </div>
-        </Fletushke>
-      )}
-
-      {typeof dukeShtuar === 'number' && (
-        <Fletushke titulli={`Temë — ${emriNxenesit(dukeShtuar)}`} onMbyll={() => setDukeShtuar(false)}>
+      {dukeShtuar && (
+        <Fletushke titulli="Temë e Re" onMbyll={() => setDukeShtuar(false)}>
           <div className="fusha">
             <label>Titulli i temës</label>
             <input autoFocus value={titulliTeme} onChange={e => setTitulliTeme(e.target.value)} placeholder="P.sh. Formatimi i tekstit" />
