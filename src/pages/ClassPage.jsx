@@ -37,7 +37,7 @@ export default function ClassPage() {
         prapa={`/klasat/${klaseId}/lendet`}
       />
       <div className="permbajtja">
-        {periudhat && periudhat.length > 1 && (
+        {tabi !== 'temat' && periudhat && periudhat.length > 1 && (
           <div className="pilula-periudha">
             {periudhat.map(p => (
               <button key={p} className={p === periudha ? 'aktiv' : ''} onClick={() => setPeriudha(p)}>
@@ -49,7 +49,7 @@ export default function ClassPage() {
 
         {klase && lende && periudha && (
           <>
-            {tabi === 'temat' && <TabTemat klaseId={klaseId} lendeId={lendeId} vitId={vitId} periudha={periudha} vitEmri={vitEmri} />}
+            {tabi === 'temat' && <TabTemat klaseId={klaseId} lendeId={lendeId} vitId={vitId} vitEmri={vitEmri} lendeEmri={lende.emri} />}
             {tabi === 'regjistri' && <TabRegjistri klaseId={klaseId} lendeId={lendeId} vitId={vitId} periudha={periudha} vitEmri={vitEmri} />}
             {tabi === 'notat' && <TabNotat klaseId={klaseId} lendeId={lendeId} vitId={vitId} periudha={periudha} />}
           </>

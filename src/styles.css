@@ -218,6 +218,38 @@ body {
   color: #fff;
 }
 
+/* ---------- Krye i seksionit "Tema" (lënda + zgjedhësi i muajit) ---------- */
+.krye-seksioni-tema {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.krye-seksioni-tema h2 { font-size: 19px; font-weight: 800; margin: 0; }
+.pulla-muaji {
+  border: 1.5px solid var(--kufi);
+  background: #fff;
+  color: var(--ngjyra-4);
+  font-weight: 700;
+  font-size: 13px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.lista-muajsh { display: flex; flex-direction: column; gap: 2px; max-height: 50vh; overflow-y: auto; }
+.rreshti-muaji {
+  border: none;
+  background: transparent;
+  text-align: center;
+  padding: 13px 4px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--tekst);
+  border-bottom: 1px solid var(--kufi);
+}
+.rreshti-muaji.aktiv { color: var(--ngjyra-4); font-weight: 800; }
+
 /* ---------- Lista e temave ---------- */
 .lista-temash { display: flex; flex-direction: column; gap: 2px; }
 .rreshti-teme {
