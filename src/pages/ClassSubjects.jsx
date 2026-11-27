@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import Krye from '../components/Krye';
-import { listoKlasat, listoLendetEKlases } from '../lib/data';
+import { listoKlasat, listoTeGjithaLendet } from '../lib/data';
 
 export default function ClassSubjects() {
   const { klaseId } = useParams();
@@ -12,7 +12,7 @@ export default function ClassSubjects() {
   useEffect(() => {
     const id = Number(klaseId);
     listoKlasat().then(ks => setKlase(ks.find(k => k.id === id) || null));
-    listoLendetEKlases(id).then(setLendet);
+    listoTeGjithaLendet().then(setLendet);
   }, [klaseId]);
 
   return (
@@ -21,7 +21,7 @@ export default function ClassSubjects() {
       <div className="permbajtja">
         {lendet === null && <div className="bosh-info">Duke u ngarkuar…</div>}
         {lendet && lendet.length === 0 && (
-          <div className="bosh-info">Kjo klasë s'ka ende asnjë lëndë me të dhëna.</div>
+          <div className="bosh-info">S'ka ende asnjë lëndë. Shko te menyja kryesore → "Lëndët" për të shtuar një.</div>
         )}
         {lendet && lendet.length > 0 && (
           <div className="menu-shtepi">

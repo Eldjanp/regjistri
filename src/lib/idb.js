@@ -4,9 +4,10 @@
 // kështu që një backup i bërë në kompjuter importohet direkt këtu pa asnjë konvertim.
 
 const DB_NAME = 'regjistri-shkollor';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 
-export const STORES = [
+// Storet që eksportohen/importohen në backup-in JSON, njësoj si desktop-i.
+export const STORES_BACKUP = [
   'viteShkollore',
   'klasat',
   'nxenesit',
@@ -17,8 +18,16 @@ export const STORES = [
   'regjistriTemaShenime',
   'regjistriShenimeDate',
   'notatPerfundimtare',
-  'orariMesimor'
+  'orariMesimor',
+  'notaVjetore'
 ];
+
+// Storet lokale (vetëm në telefon) që NUK bëjnë pjesë te backup-i i përbashkët me desktop-in —
+// llogaritë/përdoruesit e këtij aplikacioni mobil ruhen vetëm këtu, kurrë në backup-in e
+// të dhënave shkollore (që mos u përziejnë kredencialet me të dhënat që shkojnë mbrapa-para).
+export const STORES_LOKALE = ['perdoruesit'];
+
+export const STORES = [...STORES_BACKUP, ...STORES_LOKALE];
 
 let dbPromise = null;
 
@@ -69,10 +78,10 @@ export async function merrNjenen(emriStore) {
 export async function zevendesoGjithcka(tDhena) {
   const db = await hapDB();
   return new Promise((resolve, reject) => {
-    const tx = db.transaction(STORES, 'readwrite');
+    const tx = db.transaction(STORES_BACKUP, 'readwrite');
     tx.oncomplete = () => resolve();
     tx.onerror = () => reject(tx.error);
-    for (const emri of STORES) {
+    for (const emri of STORES_BACKUP) {
       const store = tx.objectStore(emri);
       store.clear();
       const rreshtat = Array.isArray(tDhena[emri]) ? tDhena[emri] : [];
@@ -110,7 +119,7 @@ export function idENre() {
 }
 
 export async function eksportoNeJSON() {
-  const tDhena = await merrTe(STORES);
+  const tDhena = await merrTe(STORES_BACKUP);
   tDhena.eksportuarMe = new Date().toISOString();
   tDhena.versioni = 2;
   return tDhena;

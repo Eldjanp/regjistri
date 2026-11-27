@@ -130,6 +130,10 @@ body {
 .menu-pulle.c3 { background: linear-gradient(135deg, var(--ngjyra-3), #1A8F84); }
 .menu-pulle.c4 { background: linear-gradient(135deg, var(--ngjyra-2), #FF8A3D); }
 .menu-pulle.c5 { background: linear-gradient(135deg, var(--ngjyra-5), #8E54E9); }
+.menu-pulle.c6 { background: linear-gradient(135deg, var(--ngjyra-6), #2F9E44); }
+.menu-pulle.c1b { background: linear-gradient(135deg, #FF8E53, #FFB03A); }
+.menu-pulle.c2b { background: linear-gradient(135deg, #FFB03A, #F59F00); }
+.menu-pulle.c7 { background: linear-gradient(135deg, #868E96, #495057); }
 
 /* ---------- Grid klasash ---------- */
 .titull-faqe {
@@ -288,6 +292,31 @@ table.regjistri-tabele thead th { background: #F5F3FC; font-size: 11px; color: v
   color: var(--tekst);
   font-weight: 700;
   font-size: 15px;
+}
+
+.rreshti-perdorues, .rreshti-lista {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  text-align: left;
+  background: #fff;
+  border: 1.5px solid var(--kufi);
+  border-radius: 16px;
+  padding: 16px 16px;
+  margin-bottom: 10px;
+  font-size: 15px;
+  color: var(--tekst);
+}
+
+.pulla-aktive {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #EBFBEE;
+  color: #2B8A3E;
 }
 
 .bosh-info {

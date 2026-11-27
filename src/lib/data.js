@@ -153,4 +153,121 @@ export async function ekzistojneTeDhena() {
   return t.klasat.length > 0;
 }
 
+// ============== Viti Shkollor ==============
+export async function listoVitetShkollore() {
+  const t = await merrTe(['viteShkollore']);
+  return t.viteShkollore.sort((a, b) => b.emri.localeCompare(a.emri, 'sq'));
+}
+
+export async function shtoVitinShkollor(emri) {
+  const rreshti = { id: idENre(), emri: emri.trim(), aktiv: 0 };
+  await ruaj('viteShkollore', rreshti);
+  return rreshti;
+}
+
+export async function vendosVitinAktiv(vitId) {
+  const t = await merrTe(['viteShkollore']);
+  for (const v of t.viteShkollore) {
+    await ruaj('viteShkollore', { ...v, aktiv: v.id === vitId ? 1 : 0 });
+  }
+}
+
+export async function fshiVitinShkollor(vitId) {
+  await fshi('viteShkollore', vitId);
+}
+
+// ============== Lëndët (globale) ==============
+export async function listoTeGjithaLendet() {
+  const t = await merrTe(['lendet']);
+  return t.lendet.sort((a, b) => a.emri.localeCompare(b.emri, 'sq'));
+}
+
+export async function shtoLenden(emri) {
+  const rreshti = { id: idENre(), emri: emri.trim() };
+  await ruaj('lendet', rreshti);
+  return rreshti;
+}
+
+export async function riemertoLenden(id, emri) {
+  await ruaj('lendet', { id, emri: emri.trim() });
+}
+
+export async function fshiLenden(id) {
+  await fshi('lendet', id);
+}
+
+// ============== Nxënësit (globalë) ==============
+export async function listoTeGjithNxenesit() {
+  const t = await merrTe(['nxenesit', 'caktimetKlase', 'klasat']);
+  const klasatById = Object.fromEntries(t.klasat.map(k => [k.id, k]));
+  return t.nxenesit
+    .map(n => ({
+      ...n,
+      klasat: t.caktimetKlase.filter(c => c.nxenes_id === n.id).map(c => klasatById[c.klase_id]).filter(Boolean)
+    }))
+    .sort((a, b) => (a.mbiemri || '').localeCompare(b.mbiemri || '', 'sq') || a.emri.localeCompare(b.emri, 'sq'));
+}
+
+export async function shtoNxenesin({ emri, mbiemri }) {
+  const rreshti = { id: idENre(), emri: emri.trim(), mbiemri: (mbiemri || '').trim() };
+  await ruaj('nxenesit', rreshti);
+  return rreshti;
+}
+
+export async function perditesoNxenesin(id, { emri, mbiemri }) {
+  await ruaj('nxenesit', { id, emri: emri.trim(), mbiemri: (mbiemri || '').trim() });
+}
+
+export async function fshiNxenesin(id) {
+  const t = await merrTe(['caktimetKlase']);
+  for (const c of t.caktimetKlase.filter(c => c.nxenes_id === id)) await fshi('caktimetKlase', c.id);
+  await fshi('nxenesit', id);
+}
+
+export async function vendosKlasatENxenesit(nxenesId, klaseIdsTeReja) {
+  const t = await merrTe(['caktimetKlase']);
+  const ekzistueset = t.caktimetKlase.filter(c => c.nxenes_id === nxenesId);
+  for (const c of ekzistueset) {
+    if (!klaseIdsTeReja.includes(c.klase_id)) await fshi('caktimetKlase', c.id);
+  }
+  for (const klaseId of klaseIdsTeReja) {
+    if (!ekzistueset.find(c => c.klase_id === klaseId)) {
+      await ruaj('caktimetKlase', { id: idENre(), nxenes_id: nxenesId, klase_id: klaseId });
+    }
+  }
+}
+
+// ============== Klasat (krijim i ri) ==============
+export async function shtoKlasen({ emri, niveli, vitShkollorId }) {
+  const rreshti = { id: idENre(), emri: emri.trim(), niveli: Number(niveli) || 0, vit_shkollor_id: vitShkollorId };
+  await ruaj('klasat', rreshti);
+  return rreshti;
+}
+
+export async function fshiKlasen(klaseId) {
+  await fshi('klasat', klaseId);
+}
+
+// ============== Nota Vjetore (vetëm në telefon — shih idb.js: STORES_BACKUP) ==============
+export async function merrNotatVjetore(klaseId, lendeId) {
+  const [nxenesit, t] = await Promise.all([
+    listoNxenesitEKlases(klaseId),
+    merrTe(['notaVjetore'])
+  ]);
+  return nxenesit.map(nx => ({
+    nxenes: nx,
+    rreshti: t.notaVjetore.find(r => r.nxenes_id === nx.id && r.klase_id === klaseId && r.lende_id === lendeId) || null
+  }));
+}
+
+export async function ruajNotenVjetore({ nxenesId, klaseId, lendeId, vitId, nota }) {
+  const t = await merrTe(['notaVjetore']);
+  const ekzistuesja = t.notaVjetore.find(r => r.nxenes_id === nxenesId && r.klase_id === klaseId && r.lende_id === lendeId);
+  const rreshti = ekzistuesja
+    ? { ...ekzistuesja, nota }
+    : { id: idENre(), nxenes_id: nxenesId, klase_id: klaseId, lende_id: lendeId, vit_shkollor_id: vitId, nota };
+  await ruaj('notaVjetore', rreshti);
+  return rreshti;
+}
+
 export { TE_GJITHA };
