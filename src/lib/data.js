@@ -25,7 +25,7 @@ export async function listoNxenesitEKlases(klaseId) {
   const idSet = new Set(t.caktimetKlase.filter(c => c.klase_id === klaseId).map(c => c.nxenes_id));
   const niById = Object.fromEntries(t.nxenesit.map(n => [n.id, n]));
   return [...idSet].map(id => niById[id]).filter(Boolean)
-    .sort((a, b) => (a.mbiemri || '').localeCompare(b.mbiemri || '', 'sq') || a.emri.localeCompare(b.emri, 'sq'));
+    .sort((a, b) => a.emri.localeCompare(b.emri, 'sq') || (a.mbiemri || '').localeCompare(b.mbiemri || '', 'sq'));
 }
 
 function filtroPer(rreshtat, klaseId, lendeId, periudha) {
@@ -275,7 +275,7 @@ export async function listoTeGjithNxenesit() {
       ...n,
       klasat: t.caktimetKlase.filter(c => c.nxenes_id === n.id).map(c => klasatById[c.klase_id]).filter(Boolean)
     }))
-    .sort((a, b) => (a.mbiemri || '').localeCompare(b.mbiemri || '', 'sq') || a.emri.localeCompare(b.emri, 'sq'));
+    .sort((a, b) => a.emri.localeCompare(b.emri, 'sq') || (a.mbiemri || '').localeCompare(b.mbiemri || '', 'sq'));
 }
 
 export async function shtoNxenesin({ emri, mbiemri }) {
