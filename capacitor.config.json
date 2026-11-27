@@ -1,0 +1,9 @@
+{
+  "appId": "al.shkolla.regjistridigjital",
+  "appName": "Regjistri Digjital Shkollor",
+  "webDir": "dist",
+  "backgroundColor": "#1B1536",
+  "android": {
+    "backgroundColor": "#1B1536"
+  }
+}

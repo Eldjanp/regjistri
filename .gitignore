@@ -1,0 +1,14 @@
+node_modules/
+dist/
+
+# Android build outputs (rindërtohen nga workflow-u i GitHub Actions)
+android/build/
+android/app/build/
+android/.gradle/
+android/local.properties
+android/captures/
+android/app/.cxx/
+*.apk
+*.aab
+
+.DS_Store

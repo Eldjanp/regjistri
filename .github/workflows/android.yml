@@ -1,0 +1,66 @@
+name: Ndërto APK-në e Android-it
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch: {}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Merr kodin
+        uses: actions/checkout@v4
+
+      - name: Instalo Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Instalo Java (për Gradle/Android)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Instalo Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Instalo paketat npm
+        run: npm ci
+
+      - name: Ndërto aplikacionin web (React/Vite)
+        run: npm run build
+
+      - name: Sinkronizo me projektin Android (Capacitor)
+        run: npx cap sync android
+
+      - name: Jep leje ekzekutimi gradlew
+        run: chmod +x android/gradlew
+
+      - name: Ndërto APK-në (debug — instalohet direkt pa Google Play)
+        working-directory: android
+        run: ./gradlew assembleDebug --no-daemon
+
+      - name: Riemërto APK-në me versionin
+        run: |
+          mkdir -p artefaktet
+          cp android/app/build/outputs/apk/debug/app-debug.apk "artefaktet/Regjistri-Digjital-Shkollor-Android.apk"
+
+      - name: Ngarko APK-në si artefakt i workflow-ut
+        uses: actions/upload-artifact@v4
+        with:
+          name: Regjistri-Digjital-Shkollor-Android
+          path: artefaktet/Regjistri-Digjital-Shkollor-Android.apk
+          retention-days: 90
+
+      - name: Krijo/Përditëso Release-in me APK-në
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-latest
+          name: Regjistri Digjital Shkollor — Android (më i fundit)
+          body: APK-ja e ndërtuar automatikisht nga GitHub Actions nga commit-i më i fundit i branch-it kryesor.
+          files: artefaktet/Regjistri-Digjital-Shkollor-Android.apk
+          prerelease: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

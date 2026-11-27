@@ -1,0 +1,100 @@
+import React, { useEffect, useState } from 'react';
+import Fletushke from '../../components/Fletushke';
+import { merrGridinERegjistrit, vendosHyrje, shtoKolonaDate, fshiKolonenEDates } from '../../lib/data';
+import { shfaqDitMuaj, parseDataFleksibel, sotISO } from '../../lib/datat';
+
+const SHKALLA = ['4', '5', '6', '7', '8', '9', '10'];
+
+export default function TabRegjistri({ klaseId, lendeId, vitId, periudha, vitEmri }) {
+  const [gridi, setGridi] = useState(null);
+  const [dukeShtoDate, setDukeShtoDate] = useState(false);
+  const [dataEre, setDataEre] = useState('');
+  const [qeliza, setQeliza] = useState(null); // { nxenesId, data }
+
+  async function ringarko() {
+    setGridi(await merrGridinERegjistrit(klaseId, lendeId, periudha));
+  }
+  useEffect(() => { ringarko(); }, [klaseId, lendeId, periudha]);
+
+  async function shtoDaten() {
+    const dataISO = parseDataFleksibel(dataEre, vitEmri) || sotISO();
+    await shtoKolonaDate({ klaseId, lendeId, vitId, periudha, data: dataISO });
+    setDataEre(''); setDukeShtoDate(false);
+    ringarko();
+  }
+
+  async function fshiDaten(data) {
+    if (!confirm(`Fshi kolonën e datës ${shfaqDitMuaj(data)} dhe gjithë notat e saj?`)) return;
+    await fshiKolonenEDates(klaseId, lendeId, periudha, data);
+    ringarko();
+  }
+
+  async function vendosVleren(vlera) {
+    if (!qeliza) return;
+    await vendosHyrje({ nxenesId: qeliza.nxenesId, klaseId, lendeId, vitId, periudha, data: qeliza.data, vlera });
+    setQeliza(null);
+    ringarko();
+  }
+
+  if (gridi === null) return <div className="bosh-info">Duke u ngarkuar…</div>;
+  if (gridi.rreshtat.length === 0) {
+    return <div className="bosh-info">Kjo klasë s'ka ende nxënës të caktuar në të dhënat e importuara.</div>;
+  }
+
+  return (
+    <>
+      <div className="mbeshtjellesi-tabele">
+        <table className="regjistri-tabele">
+          <thead>
+            <tr>
+              <th>Emri</th>
+              {gridi.datat.map(d => (
+                <th key={d} onClick={() => fshiDaten(d)}>{shfaqDitMuaj(d)}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {gridi.rreshtat.map(r => (
+              <tr key={r.nxenes.id}>
+                <td>{r.nxenes.emri} {r.nxenes.mbiemri}</td>
+                {gridi.datat.map(d => {
+                  const h = r.hyrjet.find(x => x.data === d);
+                  return (
+                    <td key={d} onClick={() => setQeliza({ nxenesId: r.nxenes.id, data: d })}>
+                      <span className="qeliza-vlere">{h ? h.vlera : '–'}</span>
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {gridi.datat.length === 0 && (
+        <div className="bosh-info">S'ka ende asnjë datë e shtuar. Prek "+" për ta shtuar.</div>
+      )}
+
+      <button className="fab" onClick={() => setDukeShtoDate(true)}>+</button>
+
+      {dukeShtoDate && (
+        <Fletushke titulli="Shto Datë të Re" onMbyll={() => setDukeShtoDate(false)}>
+          <div className="fusha">
+            <label>Data (dt.muaj ose dt.muaj.vit)</label>
+            <input autoFocus value={dataEre} onChange={e => setDataEre(e.target.value)} placeholder="p.sh. 04.12" inputMode="numeric" />
+          </div>
+          <button className="buton-plote" onClick={shtoDaten}>Shto</button>
+        </Fletushke>
+      )}
+
+      {qeliza && (
+        <Fletushke titulli={`${shfaqDitMuaj(qeliza.data)} — vendos vlerën`} onMbyll={() => setQeliza(null)}>
+          <div className="rrjeti-shkalla">
+            {SHKALLA.map(v => <button key={v} onClick={() => vendosVleren(v)}>{v}</button>)}
+            <button className="m" onClick={() => vendosVleren('M')}>M</button>
+          </div>
+          <button className="buton-sekondar" onClick={() => vendosVleren('')}>Fshi Vlerën</button>
+        </Fletushke>
+      )}
+    </>
+  );
+}
