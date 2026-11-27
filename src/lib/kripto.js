@@ -38,7 +38,13 @@ async function pbkdf2(fjalekalimi, kripa) {
 // ---------- Base32 (për sekretin TOTP) ----------
 const ALFABETI_32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 
-export function gjeneroSekretTOTP(gjatesiaBajte = 16) {
+// E RËNDËSISHME: gjatësia (në bajte) duhet e tillë që numri i bitesh (bajte×8) të ndahet
+// saktësisht me 5 (p.sh. 10, 15, 20 bajte), përndryshe kodimi base32 del me një gjatësi
+// "të pavlefshme" (bllok i pjesshëm me vetëm 1 shenjë) që Google Authenticator e refuzon si
+// "too short"/të keqformuar, edhe pse sekreti në vetvete është mjaft i gjatë. 20 bajte (160 bit)
+// = saktësisht 32 shenja base32, pa asnjë bit të mbetur — standard (njësoj si shumica e
+// aplikacioneve 2FA).
+export function gjeneroSekretTOTP(gjatesiaBajte = 20) {
   const bajtet = crypto.getRandomValues(new Uint8Array(gjatesiaBajte));
   let biteshi = '';
   for (const b of bajtet) biteshi += b.toString(2).padStart(8, '0');
