@@ -52,7 +52,7 @@ export default function Classes() {
           <div className="grid-klasa">
             {klasat.map(k => (
               <button key={k.id} className="kutiza-klase" onClick={() => hapKlasen(k)}>
-                <span>{k.emri}</span>
+                <span>{k.emri.replace(/^\s*klasa\s*/i, '')}</span>
               </button>
             ))}
           </div>
