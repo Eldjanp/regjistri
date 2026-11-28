@@ -24,12 +24,15 @@ export default function Nxenesit() {
       <div className="permbajtja">
         {nxenesit === null && <div className="bosh-info">Duke u ngarkuar…</div>}
         {nxenesit && nxenesit.length === 0 && <div className="bosh-info">S'ka ende asnjë nxënës. Shto një më poshtë.</div>}
-        {nxenesit && nxenesit.map(n => (
+        {nxenesit && nxenesit.map((n, i) => (
           <button key={n.id} className="rreshti-lista" onClick={() => setPerEdit(n)}>
-            <div>
-              <div style={{ fontWeight: 700 }}>{n.emri} {n.mbiemri}</div>
-              <div style={{ fontSize: 12, color: 'var(--tekst-zbehte)' }}>
-                {n.klasat.length > 0 ? n.klasat.map(k => k.emri).join(', ') : 'Pa klasë të caktuar'}
+            <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
+              <span className="numri-rendor">{i + 1}</span>
+              <div>
+                <div style={{ fontWeight: 700 }}>{n.emri} {n.mbiemri}</div>
+                <div style={{ fontSize: 12, color: 'var(--tekst-zbehte)' }}>
+                  {n.klasat.length > 0 ? n.klasat.map(k => k.emri).join(', ') : 'Pa klasë të caktuar'}
+                </div>
               </div>
             </div>
             <span style={{ color: 'var(--tekst-zbehte)' }}>›</span>

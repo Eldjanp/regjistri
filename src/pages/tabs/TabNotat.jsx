@@ -38,13 +38,15 @@ export default function TabNotat({ klaseId, lendeId, vitId, periudha }) {
         <table className="regjistri-tabele">
           <thead>
             <tr>
+              <th className="kolona-nr">Nr.</th>
               <th>Nxënësi</th>
               {FUSHAT.map(f => <th key={f.kyci}>{f.etiketa}</th>)}
             </tr>
           </thead>
           <tbody>
-            {rreshtat.map(r => (
+            {rreshtat.map((r, i) => (
               <tr key={r.nxenes.id}>
+                <td className="kolona-nr">{i + 1}</td>
                 <td>{r.nxenes.emri} {r.nxenes.mbiemri}</td>
                 {FUSHAT.map(f => (
                   <td key={f.kyci} onClick={() => setDuke({ nxenesId: r.nxenes.id, fusha: f.kyci, etiketa: f.etiketa })}>

@@ -47,6 +47,7 @@ export default function TabRegjistri({ klaseId, lendeId, vitId, periudha, vitEmr
         <table className="regjistri-tabele">
           <thead>
             <tr>
+              <th className="kolona-nr">Nr.</th>
               <th>Emri</th>
               {gridi.datat.map(d => (
                 <th key={d} onClick={() => fshiDaten(d)}>{shfaqDitMuaj(d)}</th>
@@ -54,8 +55,9 @@ export default function TabRegjistri({ klaseId, lendeId, vitId, periudha, vitEmr
             </tr>
           </thead>
           <tbody>
-            {gridi.rreshtat.map(r => (
+            {gridi.rreshtat.map((r, i) => (
               <tr key={r.nxenes.id}>
+                <td className="kolona-nr">{i + 1}</td>
                 <td>{r.nxenes.emri} {r.nxenes.mbiemri}</td>
                 {gridi.datat.map(d => {
                   const h = r.hyrjet.find(x => x.data === d);

@@ -117,10 +117,11 @@ export default function NotaVjetoreGrid() {
         {rreshtat.length > 0 && (
           <div className="mbeshtjellesi-tabele">
             <table className="regjistri-tabele">
-              <thead><tr><th>Nxënësi</th><th>Nvv</th><th>Ntv</th><th>Nvp</th><th>Përfundimtare</th></tr></thead>
+              <thead><tr><th className="kolona-nr">Nr.</th><th>Nxënësi</th><th>Nvv</th><th>Ntv</th><th>Nvp</th><th>Përfundimtare</th></tr></thead>
               <tbody>
-                {rreshtat.map(r => (
+                {rreshtat.map((r, i) => (
                   <tr key={r.nxenes.id} onClick={() => setDuke(r)}>
+                    <td className="kolona-nr">{i + 1}</td>
                     <td>{r.nxenes.emri} {r.nxenes.mbiemri}</td>
                     <td><span className="qeliza-vlere qeliza-vetem-lexim">{(r.nota && r.nota.vjetore_nvv) || '–'}</span></td>
                     <td><span className="qeliza-vlere qeliza-vetem-lexim">{(r.nota && r.nota.vjetore_nvt) || '–'}</span></td>

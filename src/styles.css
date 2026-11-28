@@ -288,8 +288,14 @@ table.regjistri-tabele th, table.regjistri-tabele td {
   text-align: center;
   white-space: nowrap;
 }
-table.regjistri-tabele th:first-child, table.regjistri-tabele td:first-child {
-  position: sticky; left: 0; background: #fff; text-align: left; font-weight: 600;
+/* Kolona e numrit rendor (Nr.) — ngjitur në të majtë, e ndjekur nga kolona e emrit, që të dyja
+   të mbeten të dukshme gjatë rrëshqitjes horizontale të tabelës. */
+table.regjistri-tabele th.kolona-nr, table.regjistri-tabele td.kolona-nr {
+  position: sticky; left: 0; width: 30px; min-width: 30px; background: #fff;
+  font-weight: 700; color: var(--tekst-zbehte);
+}
+table.regjistri-tabele th.kolona-nr + th, table.regjistri-tabele td.kolona-nr + td {
+  position: sticky; left: 30px; background: #fff; text-align: left; font-weight: 600;
 }
 table.regjistri-tabele thead th { background: #F5F3FC; font-size: 11px; color: var(--tekst-zbehte); }
 .qeliza-vlere { font-weight: 800; color: var(--ngjyra-4); }
@@ -325,6 +331,16 @@ table.regjistri-tabele thead th { background: #F5F3FC; font-size: 11px; color: v
   color: var(--tekst);
   font-weight: 700;
   font-size: 15px;
+}
+
+.numri-rendor {
+  flex-shrink: 0;
+  min-width: 22px;
+  text-align: right;
+  font-weight: 700;
+  color: var(--tekst-zbehte);
+  font-size: 13px;
+  padding-top: 2px;
 }
 
 .rreshti-perdorues, .rreshti-lista {
