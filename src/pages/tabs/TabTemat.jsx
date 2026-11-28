@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import Fletushke from '../../components/Fletushke';
 import {
-  merrTemateMuajit, merrTemateLendes, shtoTemenEKlases, fshiTemenEKlases, kopjoTematTeKlasat,
+  merrTemateMuajit, merrTemateLendes, shtoTemenEKlases, perditesoTemenEKlases, fshiTemenEKlases, kopjoTematTeKlasat,
   listoMuajtEVitit, etiketaMuaj, listoKlasat
 } from '../../lib/data';
 import { sotISO, shfaqDitMuaj } from '../../lib/datat';
@@ -25,6 +25,7 @@ export default function TabTemat({ klaseId, lendeId, vitId, vitEmri, lendeEmri }
   const [temat, setTemat] = useState(null);
 
   const [dukeShtuar, setDukeShtuar] = useState(false);
+  const [temaEdit, setTemaEdit] = useState(null); // tema që po redaktohet (null = shtim i ri)
   const [titulliTeme, setTitulliTeme] = useState('');
   const [dataTeme, setDataTeme] = useState('');
   const [shenimeTeme, setShenimeTeme] = useState('');
@@ -60,18 +61,30 @@ export default function TabTemat({ klaseId, lendeId, vitId, vitEmri, lendeEmri }
   useEffect(() => { ringarko(); }, [klaseId, lendeId, muajKyc]);
 
   function hapPerShtim() {
+    setTemaEdit(null);
     setTitulliTeme(''); setShenimeTeme('');
     setDataTeme(muajKyc ? (sotISO().startsWith(muajKyc) ? sotISO() : `${muajKyc}-01`) : sotISO());
+    setDukeShtuar(true);
+  }
+
+  function hapPerEdit(t) {
+    setTemaEdit(t);
+    setTitulliTeme(t.tema_mesimore || ''); setShenimeTeme(t.shenime || '');
+    setDataTeme(t.data || sotISO());
     setDukeShtuar(true);
   }
 
   async function ruaj() {
     if (!titulliTeme.trim()) return;
     const dataISO = dataTeme || sotISO();
-    await shtoTemenEKlases({
-      klaseId, lendeId, vitId, data: dataISO,
-      temaMesimore: titulliTeme.trim(), shenime: shenimeTeme.trim()
-    });
+    if (temaEdit) {
+      await perditesoTemenEKlases(temaEdit.id, { data: dataISO, temaMesimore: titulliTeme, shenime: shenimeTeme });
+    } else {
+      await shtoTemenEKlases({
+        klaseId, lendeId, vitId, data: dataISO,
+        temaMesimore: titulliTeme.trim(), shenime: shenimeTeme.trim()
+      });
+    }
     setDukeShtuar(false);
     // kalo automatikisht te muaji i datës së ruajtur, që rreshti i ri të shfaqet menjëherë
     const muajRiISaj = dataISO.slice(0, 7);
@@ -100,7 +113,7 @@ export default function TabTemat({ klaseId, lendeId, vitId, vitEmri, lendeEmri }
       {temat && temat.length > 0 && (
         <div className="lista-temash">
           {temat.map((t, i) => (
-            <div key={t.id} className="rreshti-teme" onClick={() => { if (confirm('Fshi këtë temë?')) fshi(t.id); }}>
+            <div key={t.id} className="rreshti-teme" onClick={() => hapPerEdit(t)}>
               <span className="pike-ngjyre" style={{ background: PIKAT_NGJYRE[i % PIKAT_NGJYRE.length] }} />
               <div>
                 <div className="tema-teksti">{t.tema_mesimore}</div>
@@ -166,7 +179,7 @@ export default function TabTemat({ klaseId, lendeId, vitId, vitEmri, lendeEmri }
       )}
 
       {dukeShtuar && (
-        <Fletushke titulli="Temë e Re" onMbyll={() => setDukeShtuar(false)}>
+        <Fletushke titulli={temaEdit ? 'Ndrysho Temën' : 'Temë e Re'} onMbyll={() => setDukeShtuar(false)}>
           <div className="fusha">
             <label>Titulli i temës</label>
             <input autoFocus value={titulliTeme} onChange={e => setTitulliTeme(e.target.value)} placeholder="P.sh. Formatimi i tekstit" />
@@ -180,6 +193,9 @@ export default function TabTemat({ klaseId, lendeId, vitId, vitEmri, lendeEmri }
             <input value={shenimeTeme} onChange={e => setShenimeTeme(e.target.value)} placeholder="Shënime shtesë" />
           </div>
           <button className="buton-plote" onClick={ruaj}>Ruaj</button>
+          {temaEdit && (
+            <button className="buton-fshi-teme" onClick={async () => { setDukeShtuar(false); await fshi(temaEdit.id); }}>Fshi këtë temë</button>
+          )}
         </Fletushke>
       )}
     </>

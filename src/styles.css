@@ -455,3 +455,5 @@ table.regjistri-tabele thead th { background: #F5F3FC; font-size: 11px; color: v
 .lidhje-kopjo { background: none; border: none; color: var(--marka); font-weight: 700; font-size: 13px; padding: 8px 0; text-decoration: underline; }
 .rezultat-kopjo { background: #E6F6EC; color: #1E7A3A; padding: 10px 12px; border-radius: 12px; font-weight: 700; font-size: 13.5px; margin-bottom: 12px; }
 .buton-plote:disabled { opacity: 0.45; }
+
+.buton-fshi-teme { display: block; width: 100%; margin-top: 12px; padding: 13px; border-radius: 14px; border: 1.5px solid #FFC9C9; background: #FFF5F5; color: #E03131; font-weight: 800; font-size: 14px; }

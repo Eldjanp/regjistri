@@ -130,6 +130,16 @@ export async function kopjoTematTeKlasat(temat, klasatSynim, lendeId) {
   return { shtuar, anashkaluar };
 }
 
+export async function perditesoTemenEKlases(id, { data, temaMesimore, shenime }) {
+  const t = await merrTe(['temaMesimit']);
+  const ekz = t.temaMesimit.find(x => x.id === id);
+  if (!ekz) return;
+  await ruaj('temaMesimit', {
+    ...ekz, data: data || ekz.data,
+    tema_mesimore: (temaMesimore || '').trim(), shenime: (shenime || '').trim()
+  });
+}
+
 export async function fshiTemenEKlases(id) {
   await fshi('temaMesimit', id);
 }
