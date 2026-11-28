@@ -156,35 +156,52 @@ body {
   grid-template-columns: repeat(3, 1fr);
   gap: 12px;
 }
-/* Kutiza e klasës — stil profesional i njëtrajtshëm: sfond i bardhë, kufi i hollë, shkrim i
-   errët i theksuar, me një shirit të hollë sipër në ngjyrën e markës (jo më sfond "ylber"). */
+/* Kutiza e klasës — blu e thellë me detaje ari: gradient blu, kornizë e hollë ari, numri i klasës
+   në ar, një shirit ari sipër dhe etiketa "KLASA" poshtë. */
 .kutiza-klase {
   aspect-ratio: 1 / 1;
-  border-radius: 18px;
-  border: 1.5px solid var(--kufi);
-  background: #fff;
+  border-radius: 20px;
+  border: 1.5px solid rgba(242,193,78,0.75);
+  background:
+    radial-gradient(circle at 25% 15%, rgba(255,255,255,0.16), transparent 55%),
+    linear-gradient(160deg, #2A56B0 0%, #17367A 55%, #0E2250 100%);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 22px;
+  padding-bottom: 14px;
+  font-size: 28px;
   font-weight: 800;
-  color: var(--tekst);
-  box-shadow: 0 4px 14px rgba(27,21,54,0.06);
+  letter-spacing: 0.5px;
+  color: #FFD76A;
+  text-shadow: 0 2px 6px rgba(0,0,0,0.35);
+  box-shadow: 0 8px 18px rgba(14,34,80,0.28), inset 0 0 0 3px rgba(14,34,80,0.55);
   position: relative;
+  overflow: hidden;
 }
 .kutiza-klase::before {
   content: '';
   position: absolute;
-  top: 0; left: 14px; right: 14px;
-  height: 4px;
-  border-radius: 0 0 4px 4px;
-  background: var(--marka);
+  top: 0; left: 18px; right: 18px;
+  height: 5px;
+  border-radius: 0 0 6px 6px;
+  background: linear-gradient(90deg, #D99A1E, #FFE08A, #D99A1E);
+}
+.kutiza-klase::after {
+  content: 'KLASA';
+  position: absolute;
+  bottom: 10px; left: 0; right: 0;
+  text-align: center;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 2.5px;
+  color: rgba(255,244,210,0.85);
+  text-shadow: none;
 }
 .kutiza-klase small {
   display: block;
   font-size: 11px;
   font-weight: 700;
-  color: var(--tekst-zbehte);
+  color: rgba(255,244,210,0.85);
   opacity: 1;
 }
 
