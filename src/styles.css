@@ -437,3 +437,21 @@ table.regjistri-tabele thead th { background: #F5F3FC; font-size: 11px; color: v
 }
 .rrjeti-shkalla button.m { color: #E03131; border-color: #FFC9C9; }
 .rrjeti-shkalla button.v { color: #E8590C; border-color: #FFD8A8; }
+
+/* ---------- Kopjimi i temave ---------- */
+.buton-kopjo {
+  display: block; width: 100%; margin: 18px 0 90px; padding: 13px;
+  border-radius: 14px; border: 1.5px dashed var(--marka); background: var(--marka-zbehte);
+  color: var(--marka); font-weight: 800; font-size: 14px;
+}
+.zgjedhje-kopjo { display: flex; gap: 8px; }
+.zgjedhje-kopjo button {
+  flex: 1; padding: 11px 8px; border-radius: 12px; border: 1.5px solid var(--kufi);
+  background: #fff; color: var(--tekst); font-weight: 700; font-size: 13px;
+}
+.zgjedhje-kopjo button.aktiv { background: var(--marka); color: #fff; border-color: var(--marka); }
+.rresht-kopjo { display: flex !important; align-items: center; gap: 10px; padding: 10px 4px; font-size: 16px !important; color: var(--tekst) !important; font-weight: 700 !important; }
+.rresht-kopjo input { width: 20px; height: 20px; margin: 0; }
+.lidhje-kopjo { background: none; border: none; color: var(--marka); font-weight: 700; font-size: 13px; padding: 8px 0; text-decoration: underline; }
+.rezultat-kopjo { background: #E6F6EC; color: #1E7A3A; padding: 10px 12px; border-radius: 12px; font-weight: 700; font-size: 13.5px; margin-bottom: 12px; }
+.buton-plote:disabled { opacity: 0.45; }

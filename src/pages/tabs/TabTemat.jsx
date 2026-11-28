@@ -1,10 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import Fletushke from '../../components/Fletushke';
 import {
-  merrTemateMuajit, shtoTemenEKlases, fshiTemenEKlases,
-  listoMuajtEVitit, etiketaMuaj
+  merrTemateMuajit, merrTemateLendes, shtoTemenEKlases, fshiTemenEKlases, kopjoTematTeKlasat,
+  listoMuajtEVitit, etiketaMuaj, listoKlasat
 } from '../../lib/data';
-import { parseDataFleksibel, sotISO, shfaqDitMuaj } from '../../lib/datat';
+import { sotISO, shfaqDitMuaj } from '../../lib/datat';
 
 // Paletë pikash-bullet që rrotullohet për çdo temë të listuar (vetëm për dallim vizual mes
 // rreshtave — jo lidhje me ndonjë kuptim tjetër).
@@ -29,6 +29,30 @@ export default function TabTemat({ klaseId, lendeId, vitId, vitEmri, lendeEmri }
   const [dataTeme, setDataTeme] = useState('');
   const [shenimeTeme, setShenimeTeme] = useState('');
 
+  const [dukeKopjuar, setDukeKopjuar] = useState(false);
+  const [klasatE, setKlasatE] = useState([]);
+  const [zgjedhur, setZgjedhur] = useState([]);
+  const [gjitha, setGjitha] = useState(false);
+  const [perMuajin, setPerMuajin] = useState(true);
+  const [rezultati, setRezultati] = useState(null);
+
+  async function hapKopjimin() {
+    const te = await listoKlasat();
+    setKlasatE(te);
+    const kjo = te.find(k => k.id === klaseId);
+    setZgjedhur([]); setGjitha(false); setPerMuajin(true); setRezultati(null);
+    setNiveliKyc(kjo ? kjo.niveli : null);
+    setDukeKopjuar(true);
+  }
+  const [niveliKyc, setNiveliKyc] = useState(null);
+
+  async function kopjo() {
+    const temaPerKopjim = perMuajin ? (temat || []) : await merrTemateLendes(klaseId, lendeId);
+    const synim = klasatE.filter(k => zgjedhur.includes(k.id));
+    if (!temaPerKopjim.length || !synim.length) return;
+    setRezultati(await kopjoTematTeKlasat(temaPerKopjim, synim, lendeId));
+  }
+
   async function ringarko() {
     if (!muajKyc) { setTemat([]); return; }
     setTemat(await merrTemateMuajit(klaseId, lendeId, muajKyc));
@@ -37,13 +61,13 @@ export default function TabTemat({ klaseId, lendeId, vitId, vitEmri, lendeEmri }
 
   function hapPerShtim() {
     setTitulliTeme(''); setShenimeTeme('');
-    setDataTeme(muajKyc ? `01.${muajKyc.split('-')[1]}.${muajKyc.split('-')[0]}` : '');
+    setDataTeme(muajKyc ? (sotISO().startsWith(muajKyc) ? sotISO() : `${muajKyc}-01`) : sotISO());
     setDukeShtuar(true);
   }
 
   async function ruaj() {
     if (!titulliTeme.trim()) return;
-    const dataISO = parseDataFleksibel(dataTeme, vitEmri) || sotISO();
+    const dataISO = dataTeme || sotISO();
     await shtoTemenEKlases({
       klaseId, lendeId, vitId, data: dataISO,
       temaMesimore: titulliTeme.trim(), shenime: shenimeTeme.trim()
@@ -87,6 +111,9 @@ export default function TabTemat({ klaseId, lendeId, vitId, vitEmri, lendeEmri }
         </div>
       )}
 
+      {temat && temat.length > 0 && (
+        <button className="buton-kopjo" onClick={hapKopjimin}>⧉ Kopjo temat te klasa të tjera</button>
+      )}
       <button className="fab" onClick={hapPerShtim}>+</button>
 
       {dukeZgjedhMuajin && (
@@ -105,6 +132,39 @@ export default function TabTemat({ klaseId, lendeId, vitId, vitEmri, lendeEmri }
         </Fletushke>
       )}
 
+      {dukeKopjuar && (
+        <Fletushke titulli="Kopjo temat" onMbyll={() => setDukeKopjuar(false)}>
+          <div className="fusha">
+            <label>Çfarë të kopjohet</label>
+            <div className="zgjedhje-kopjo">
+              <button className={perMuajin ? 'aktiv' : ''} onClick={() => setPerMuajin(true)}>Vetëm {etiketaMuaj(muajKyc)}</button>
+              <button className={!perMuajin ? 'aktiv' : ''} onClick={() => setPerMuajin(false)}>Të gjitha temat e lëndës</button>
+            </div>
+          </div>
+          <div className="fusha">
+            <label>Te cilat klasa?</label>
+            {klasatE
+              .filter(k => k.id !== klaseId && (gjitha || k.niveli === niveliKyc))
+              .map(k => (
+                <label key={k.id} className="rresht-kopjo">
+                  <input type="checkbox" checked={zgjedhur.includes(k.id)}
+                    onChange={e => setZgjedhur(z => e.target.checked ? [...z, k.id] : z.filter(x => x !== k.id))} />
+                  <span>{k.emri}</span>
+                </label>
+              ))}
+            <button className="lidhje-kopjo" onClick={() => setGjitha(g => !g)}>
+              {gjitha ? 'Shfaq vetëm paralelet e kësaj klase' : 'Shfaq të gjitha klasat'}
+            </button>
+          </div>
+          {rezultati && (
+            <div className="rezultat-kopjo">
+              U kopjuan {rezultati.shtuar} tema{rezultati.anashkaluar ? `, ${rezultati.anashkaluar} ekzistonin tashmë (u anashkaluan)` : ''}.
+            </div>
+          )}
+          <button className="buton-plote" onClick={kopjo} disabled={zgjedhur.length === 0}>Kopjo</button>
+        </Fletushke>
+      )}
+
       {dukeShtuar && (
         <Fletushke titulli="Temë e Re" onMbyll={() => setDukeShtuar(false)}>
           <div className="fusha">
@@ -112,8 +172,8 @@ export default function TabTemat({ klaseId, lendeId, vitId, vitEmri, lendeEmri }
             <input autoFocus value={titulliTeme} onChange={e => setTitulliTeme(e.target.value)} placeholder="P.sh. Formatimi i tekstit" />
           </div>
           <div className="fusha">
-            <label>Data (dt.muaj ose dt.muaj.vit)</label>
-            <input value={dataTeme} onChange={e => setDataTeme(e.target.value)} placeholder="p.sh. 04.12" inputMode="numeric" />
+            <label>Data e zhvillimit të temës</label>
+            <input type="date" value={dataTeme} onChange={e => setDataTeme(e.target.value)} />
           </div>
           <div className="fusha">
             <label>Shënime (opsionale)</label>

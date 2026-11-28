@@ -96,6 +96,40 @@ export async function shtoTemenEKlases({ klaseId, lendeId, vitId, data, temaMesi
   return rreshti;
 }
 
+export async function merrTemateLendes(klaseId, lendeId) {
+  const t = await merrTe(['temaMesimit']);
+  return t.temaMesimit
+    .filter(x => x.klase_id === klaseId && x.lende_id === lendeId)
+    .sort((a, b) => (a.data || '').localeCompare(b.data || '') || (a.id - b.id));
+}
+
+// Kopjon temat (titull + datë + shënime) te klasat e zgjedhura, për të njëjtën lëndë.
+// Temat që ekzistojnë tashmë te klasa e synuar (i njëjti titull + e njëjta datë) anashkalohen,
+// që të mos dyfishohen nëse kopjimi bëhet dy herë. Kthen {shtuar, anashkaluar}.
+export async function kopjoTematTeKlasat(temat, klasatSynim, lendeId) {
+  const t = await merrTe(['temaMesimit']);
+  const perdorur = new Set(t.temaMesimit.map(x => x.id));
+  const celes = x => `${x.klase_id}|${x.lende_id}|${x.data}|${(x.tema_mesimore || '').trim().toLowerCase()}`;
+  const ekzistuese = new Set(t.temaMesimit.map(celes));
+  let shtuar = 0, anashkaluar = 0;
+  for (const k of klasatSynim) {
+    for (const tema of temat) {
+      const rresht = {
+        klase_id: k.id, lende_id: lendeId, vit_shkollor_id: k.vit_shkollor_id,
+        data: tema.data, tema_mesimore: tema.tema_mesimore, shenime: tema.shenime || '',
+      };
+      if (ekzistuese.has(celes(rresht))) { anashkaluar++; continue; }
+      let id = idENre();
+      while (perdorur.has(id)) id -= 1;
+      perdorur.add(id);
+      await ruaj('temaMesimit', { ...rresht, id, krijuar_me: new Date().toISOString() });
+      ekzistuese.add(celes(rresht));
+      shtuar++;
+    }
+  }
+  return { shtuar, anashkaluar };
+}
+
 export async function fshiTemenEKlases(id) {
   await fshi('temaMesimit', id);
 }
