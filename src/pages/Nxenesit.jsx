@@ -105,7 +105,7 @@ function FormularNxenesi({ nxenesi, klasat, onMbyll, onRuajtur, onFshive }) {
               style={{
                 padding: '8px 14px', borderRadius: 999, fontWeight: 700, fontSize: 13,
                 border: '1.5px solid var(--kufi)',
-                background: klaseZgjedhur === k.id ? 'var(--ngjyra-4)' : '#fff',
+                background: klaseZgjedhur === k.id ? 'var(--marka)' : '#fff',
                 color: klaseZgjedhur === k.id ? '#fff' : 'var(--tekst)'
               }}
             >

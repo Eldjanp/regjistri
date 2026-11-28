@@ -4,9 +4,6 @@ import Krye from '../components/Krye';
 import Fletushke from '../components/Fletushke';
 import { listoKlasat, listoTeGjithaLendet, shtoKlasen, listoVitetShkollore } from '../lib/data';
 
-const NGJYRAT = ['c1', 'c2', 'c3', 'c4', 'c5'];
-const NGJYRAT_SFOND = ['#FF6B6B', '#5C7CFA', '#2EC4B6', '#FFB03A', '#C965D9', '#37B24D'];
-
 export default function Classes() {
   const navigate = useNavigate();
   const [klasat, setKlasat] = useState(null);
@@ -53,13 +50,8 @@ export default function Classes() {
         )}
         {klasat && klasat.length > 0 && (
           <div className="grid-klasa">
-            {klasat.map((k, i) => (
-              <button
-                key={k.id}
-                className="kutiza-klase"
-                style={{ background: NGJYRAT_SFOND[i % NGJYRAT_SFOND.length] }}
-                onClick={() => hapKlasen(k)}
-              >
+            {klasat.map(k => (
+              <button key={k.id} className="kutiza-klase" onClick={() => hapKlasen(k)}>
                 <span>{k.emri}</span>
               </button>
             ))}
@@ -87,7 +79,7 @@ export default function Classes() {
                 <button key={v.id} onClick={() => setVitId(v.id)}
                   style={{
                     padding: '8px 14px', borderRadius: 999, fontWeight: 700, fontSize: 13, border: '1.5px solid var(--kufi)',
-                    background: vitId === v.id ? 'var(--ngjyra-4)' : '#fff', color: vitId === v.id ? '#fff' : 'var(--tekst)'
+                    background: vitId === v.id ? 'var(--marka)' : '#fff', color: vitId === v.id ? '#fff' : 'var(--tekst)'
                   }}>
                   {v.emri}
                 </button>

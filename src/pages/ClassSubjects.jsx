@@ -25,10 +25,10 @@ export default function ClassSubjects() {
         )}
         {lendet && lendet.length > 0 && (
           <div className="menu-shtepi">
-            {lendet.map((l, i) => (
+            {lendet.map(l => (
               <button
                 key={l.id}
-                className={`menu-pulle c${(i % 5) + 1}`}
+                className="menu-pulle"
                 onClick={() => navigate(`/klasat/${klaseId}/lendet/${l.id}`)}
               >
                 <span className="ikona">📘</span>

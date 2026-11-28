@@ -16,6 +16,19 @@
   --ngjyra-5: #C965D9; /* vjollcë */
   --ngjyra-6: #37B24D; /* jeshile */
 
+  /* Ngjyra e markës — një e vetme, profesionale, e përdorur në vend të "ylberit" të mëparshëm
+     të menuve dhe kutizave të klasave (shih .menu-pulle, .kutiza-klase). */
+  --marka: #3B4C9E;
+  --marka-erret: #27346E;
+  --marka-zbehte: #EEF0FA;
+
+  /* Paletë pikash me ngjyra për listën e temave (bullets) — e qetë, jo flamboante. */
+  --pike-1: #4C6EF5;
+  --pike-2: #15AABF;
+  --pike-3: #F08C00;
+  --pike-4: #9C36B5;
+  --pike-5: #2F9E44;
+
   --rrezja: 20px;
   --hije: 0 10px 25px rgba(27, 21, 54, 0.18);
 }
@@ -91,49 +104,45 @@ body {
   gap: 16px;
   margin-top: 8px;
 }
+/* Pulla e menysë — stil profesional i njëtrajtshëm (jo "ylber" si më parë): sfond i bardhë,
+   kufi i hollë, shkrim i theksuar i errët, dhe VETËM ikona në një kutizë me ngjyrën e markës,
+   për të dalluar zërat pa përdorur ngjyra të ndryshme flamboante për secilin buton. */
 .menu-pulle {
   display: flex;
   align-items: center;
   gap: 16px;
-  padding: 20px 20px;
+  padding: 18px 20px;
   border-radius: var(--rrezja);
-  border: none;
+  border: 1.5px solid var(--kufi);
   width: 100%;
   text-align: left;
-  color: #fff;
-  font-size: 18px;
-  font-weight: 700;
-  box-shadow: var(--hije);
+  background: #fff;
+  color: var(--tekst);
+  font-size: 17px;
+  font-weight: 800;
+  box-shadow: 0 4px 14px rgba(27,21,54,0.06);
   position: relative;
   overflow: hidden;
 }
 .menu-pulle .ikona {
-  font-size: 28px;
+  font-size: 24px;
   width: 48px;
   height: 48px;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(255,255,255,0.22);
+  background: var(--marka-zbehte);
   border-radius: 14px;
   flex-shrink: 0;
 }
 .menu-pulle small {
   display: block;
-  font-weight: 500;
-  font-size: 13px;
-  opacity: 0.85;
+  font-weight: 600;
+  font-size: 12.5px;
+  color: var(--tekst-zbehte);
+  opacity: 1;
   margin-top: 2px;
 }
-.menu-pulle.c1 { background: linear-gradient(135deg, var(--ngjyra-1), #FF8E53); }
-.menu-pulle.c2 { background: linear-gradient(135deg, var(--ngjyra-4), #7C4DFF); }
-.menu-pulle.c3 { background: linear-gradient(135deg, var(--ngjyra-3), #1A8F84); }
-.menu-pulle.c4 { background: linear-gradient(135deg, var(--ngjyra-2), #FF8A3D); }
-.menu-pulle.c5 { background: linear-gradient(135deg, var(--ngjyra-5), #8E54E9); }
-.menu-pulle.c6 { background: linear-gradient(135deg, var(--ngjyra-6), #2F9E44); }
-.menu-pulle.c1b { background: linear-gradient(135deg, #FF8E53, #FFB03A); }
-.menu-pulle.c2b { background: linear-gradient(135deg, #FFB03A, #F59F00); }
-.menu-pulle.c7 { background: linear-gradient(135deg, #868E96, #495057); }
 
 /* ---------- Grid klasash ---------- */
 .titull-faqe {
@@ -147,23 +156,36 @@ body {
   grid-template-columns: repeat(3, 1fr);
   gap: 12px;
 }
+/* Kutiza e klasës — stil profesional i njëtrajtshëm: sfond i bardhë, kufi i hollë, shkrim i
+   errët i theksuar, me një shirit të hollë sipër në ngjyrën e markës (jo më sfond "ylber"). */
 .kutiza-klase {
   aspect-ratio: 1 / 1;
   border-radius: 18px;
-  border: none;
+  border: 1.5px solid var(--kufi);
+  background: #fff;
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 22px;
   font-weight: 800;
-  color: #fff;
-  box-shadow: 0 6px 16px rgba(27,21,54,0.15);
+  color: var(--tekst);
+  box-shadow: 0 4px 14px rgba(27,21,54,0.06);
+  position: relative;
+}
+.kutiza-klase::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 14px; right: 14px;
+  height: 4px;
+  border-radius: 0 0 4px 4px;
+  background: var(--marka);
 }
 .kutiza-klase small {
   display: block;
   font-size: 11px;
-  font-weight: 600;
-  opacity: 0.85;
+  font-weight: 700;
+  color: var(--tekst-zbehte);
+  opacity: 1;
 }
 
 /* ---------- Faqja e klasës: tabs ---------- */
@@ -192,7 +214,7 @@ body {
   color: var(--tekst-zbehte);
 }
 .tab-item.aktiv {
-  background: var(--ngjyra-4);
+  background: var(--marka);
   color: #fff;
 }
 
@@ -214,7 +236,7 @@ body {
   color: var(--tekst-zbehte);
 }
 .pilula-periudha button.aktiv {
-  background: var(--ngjyra-4);
+  background: var(--marka);
   color: #fff;
 }
 
@@ -230,7 +252,7 @@ body {
 .pulla-muaji {
   border: 1.5px solid var(--kufi);
   background: #fff;
-  color: var(--ngjyra-4);
+  color: var(--marka);
   font-weight: 700;
   font-size: 13px;
   padding: 8px 14px;
@@ -248,7 +270,7 @@ body {
   color: var(--tekst);
   border-bottom: 1px solid var(--kufi);
 }
-.rreshti-muaji.aktiv { color: var(--ngjyra-4); font-weight: 800; }
+.rreshti-muaji.aktiv { color: var(--marka); font-weight: 800; }
 
 /* ---------- Lista e temave ---------- */
 .lista-temash { display: flex; flex-direction: column; gap: 2px; }
@@ -298,7 +320,7 @@ table.regjistri-tabele th.kolona-nr + th, table.regjistri-tabele td.kolona-nr + 
   position: sticky; left: 30px; background: #fff; text-align: left; font-weight: 600;
 }
 table.regjistri-tabele thead th { background: #F5F3FC; font-size: 11px; color: var(--tekst-zbehte); }
-.qeliza-vlere { font-weight: 800; color: var(--ngjyra-4); }
+.qeliza-vlere { font-weight: 800; color: var(--marka); }
 .qeliza-vetem-lexim { opacity: 0.65; }
 
 /* ---------- Formularë ---------- */
@@ -317,7 +339,7 @@ table.regjistri-tabele thead th { background: #F5F3FC; font-size: 11px; color: v
   padding: 15px;
   border-radius: 16px;
   border: none;
-  background: var(--ngjyra-4);
+  background: var(--marka);
   color: #fff;
   font-weight: 800;
   font-size: 15px;

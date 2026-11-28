@@ -4,7 +4,11 @@ import {
   merrTemateMuajit, shtoTemenEKlases, fshiTemenEKlases,
   listoMuajtEVitit, etiketaMuaj
 } from '../../lib/data';
-import { parseDataFleksibel, sotISO } from '../../lib/datat';
+import { parseDataFleksibel, sotISO, shfaqDitMuaj } from '../../lib/datat';
+
+// Paletë pikash-bullet që rrotullohet për çdo temë të listuar (vetëm për dallim vizual mes
+// rreshtave — jo lidhje me ndonjë kuptim tjetër).
+const PIKAT_NGJYRE = ['var(--pike-1)', 'var(--pike-2)', 'var(--pike-3)', 'var(--pike-4)', 'var(--pike-5)'];
 
 // Seksioni "Tema": ditar i lëndës PËR KLASË (jo për nxënës) — listë e pakufizuar temash, sipas
 // MUAJIT (jo periudhës — periudhat zgjidhen vetëm te "Regjistri" dhe "Nota"), e renditur nga
@@ -71,11 +75,12 @@ export default function TabTemat({ klaseId, lendeId, vitId, vitEmri, lendeEmri }
       )}
       {temat && temat.length > 0 && (
         <div className="lista-temash">
-          {temat.map(t => (
+          {temat.map((t, i) => (
             <div key={t.id} className="rreshti-teme" onClick={() => { if (confirm('Fshi këtë temë?')) fshi(t.id); }}>
+              <span className="pike-ngjyre" style={{ background: PIKAT_NGJYRE[i % PIKAT_NGJYRE.length] }} />
               <div>
                 <div className="tema-teksti">{t.tema_mesimore}</div>
-                <div className="tema-data">{etiketaMuaj(muajKyc)}</div>
+                <div className="tema-data">{shfaqDitMuaj(t.data)} · {etiketaMuaj(muajKyc)}</div>
               </div>
             </div>
           ))}

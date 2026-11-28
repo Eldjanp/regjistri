@@ -4,7 +4,6 @@ import Krye from '../components/Krye';
 import Fletushke from '../components/Fletushke';
 import { listoKlasat, listoTeGjithaLendet, merrNotatPerfundimtare, ruajFushenENotesPerfundimtare } from '../lib/data';
 
-const NGJYRAT_SFOND = ['#FF6B6B', '#5C7CFA', '#2EC4B6', '#FFB03A', '#C965D9', '#37B24D'];
 const SHKALLA = ['4', '5', '6', '7', '8', '9', '10'];
 
 export function NotaVjetoreKlasat() {
@@ -27,8 +26,8 @@ export function NotaVjetoreKlasat() {
         {klasat && klasat.length === 0 && <div className="bosh-info">S'ka ende asnjë klasë.</div>}
         {klasat && klasat.length > 0 && (
           <div className="grid-klasa">
-            {klasat.map((k, i) => (
-              <button key={k.id} className="kutiza-klase" style={{ background: NGJYRAT_SFOND[i % NGJYRAT_SFOND.length] }} onClick={() => hapKlasen(k)}>
+            {klasat.map(k => (
+              <button key={k.id} className="kutiza-klase" onClick={() => hapKlasen(k)}>
                 <span>{k.emri}</span>
               </button>
             ))}
@@ -58,8 +57,8 @@ export function NotaVjetoreLendet() {
         {lendet && lendet.length === 0 && <div className="bosh-info">Kjo klasë s'ka ende lëndë me të dhëna.</div>}
         {lendet && (
           <div className="menu-shtepi">
-            {lendet.map((l, i) => (
-              <button key={l.id} className={`menu-pulle c${(i % 5) + 1}`} onClick={() => navigate(`/nota-vjetore/${klaseId}/lendet/${l.id}`)}>
+            {lendet.map(l => (
+              <button key={l.id} className="menu-pulle" onClick={() => navigate(`/nota-vjetore/${klaseId}/lendet/${l.id}`)}>
                 <span className="ikona">📘</span><span>{l.emri}</span>
               </button>
             ))}

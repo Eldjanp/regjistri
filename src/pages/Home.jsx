@@ -37,27 +37,27 @@ export default function Home() {
           </div>
         )}
         <div className="menu-shtepi">
-          <button className="menu-pulle c2" onClick={() => navigate('/klasat')}>
+          <button className="menu-pulle" onClick={() => navigate('/klasat')}>
             <span className="ikona">🏫</span>
             <span>Klasat<small>Temat, regjistri dhe notat e periudhës</small></span>
           </button>
-          <button className="menu-pulle c4" onClick={() => navigate('/viti-shkollor')}>
+          <button className="menu-pulle" onClick={() => navigate('/viti-shkollor')}>
             <span className="ikona">📅</span>
             <span>Viti Shkollor<small>Menaxho vitet shkollore</small></span>
           </button>
-          <button className="menu-pulle c6" onClick={() => navigate('/nxenesit')}>
+          <button className="menu-pulle" onClick={() => navigate('/nxenesit')}>
             <span className="ikona">🧑‍🎓</span>
             <span>Nxënësit<small>Lista e plotë, shtim dhe caktim klase</small></span>
           </button>
-          <button className="menu-pulle c3" onClick={() => navigate('/lendet')}>
+          <button className="menu-pulle" onClick={() => navigate('/lendet')}>
             <span className="ikona">📘</span>
             <span>Lëndët<small>Lista e lëndëve të mësuara</small></span>
           </button>
-          <button className="menu-pulle c2b" onClick={() => navigate('/nota-vjetore')}>
+          <button className="menu-pulle" onClick={() => navigate('/nota-vjetore')}>
             <span className="ikona">🏆</span>
             <span>Nota Vjetore<small>Nota përfundimtare e çdo nxënësi</small></span>
           </button>
-          <button className="menu-pulle c5" onClick={() => navigate('/perdoruesit')}>
+          <button className="menu-pulle" onClick={() => navigate('/perdoruesit')}>
             <span className="ikona">👤</span>
             <span>Përdoruesit<small>Llogaria jote, userat e tjerë, 2FA</small></span>
           </button>
@@ -66,15 +66,15 @@ export default function Home() {
         <div style={{ height: 1, background: 'var(--kufi)', margin: '22px 4px' }} />
 
         <div className="menu-shtepi">
-          <button className="menu-pulle c1" onClick={() => navigate('/importo')}>
+          <button className="menu-pulle" onClick={() => navigate('/importo')}>
             <span className="ikona">⬇️</span>
             <span>Importo Backup<small>Fut të dhënat nga aplikacioni desktop</small></span>
           </button>
-          <button className="menu-pulle c1b" onClick={() => navigate('/eksporto')}>
+          <button className="menu-pulle" onClick={() => navigate('/eksporto')}>
             <span className="ikona">⬆️</span>
             <span>Eksporto Backup<small>Ruaj një kopje të të dhënave të telefonit</small></span>
           </button>
-          <button className="menu-pulle c7" onClick={() => navigate('/rreth')}>
+          <button className="menu-pulle" onClick={() => navigate('/rreth')}>
             <span className="ikona">ℹ️</span>
             <span>Rreth Aplikacionit<small>Informacion dhe ndihmë</small></span>
           </button>
