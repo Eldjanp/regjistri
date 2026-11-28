@@ -83,7 +83,7 @@ export async function merrTemateMuajit(klaseId, lendeId, muajKyc) {
   const t = await merrTe(['temaMesimit']);
   return t.temaMesimit
     .filter(x => x.klase_id === klaseId && x.lende_id === lendeId && muajiKyciIDates(x.data) === muajKyc)
-    .sort((a, b) => (b.data || '').localeCompare(a.data || '') || (b.id - a.id)); // më e fundit e para
+    .sort((a, b) => (a.data || '').localeCompare(b.data || '') || (a.id - b.id)); // data më e hershme e para
 }
 
 export async function shtoTemenEKlases({ klaseId, lendeId, vitId, data, temaMesimore, shenime }) {
