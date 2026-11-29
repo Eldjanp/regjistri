@@ -457,3 +457,5 @@ table.regjistri-tabele thead th { background: #F5F3FC; font-size: 11px; color: v
 .buton-plote:disabled { opacity: 0.45; }
 
 .buton-fshi-teme { display: block; width: 100%; margin-top: 12px; padding: 13px; border-radius: 14px; border: 1.5px solid #FFC9C9; background: #FFF5F5; color: #E03131; font-weight: 800; font-size: 14px; }
+
+.buton-gjurme { display: block; width: 100%; margin-top: 14px; padding: 15px; border-radius: 16px; border: 1.5px solid var(--marka); background: var(--marka-zbehte); color: var(--marka); font-weight: 800; font-size: 16px; }

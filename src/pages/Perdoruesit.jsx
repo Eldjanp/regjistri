@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import Krye from '../components/Krye';
 import Fletushke from '../components/Fletushke';
 import { useAuth } from '../lib/AuthContext';
+import * as biometri from '../lib/biometri';
 import {
   listoPerdoruesit, shtoPerdorues, perditesoUsernamin, perditesoFjalekalimin,
   fshiPerdoruesin, gjeneroSekretinERiPer2FA, aktivizo2FA, caktivizo2FA
@@ -86,6 +87,14 @@ function EditoPerdoruesinFletushke({ perdoruesi, eUneja, onMbyll, onNdryshuar, o
   const [sekreti, setSekreti] = useState(null);
   const [kodiKonfirmues, setKodiKonfirmues] = useState('');
   const [gabimi, setGabimi] = useState('');
+  const [bioGati, setBioGati] = useState(false);
+  const [bioAktiv, setBioAktiv] = useState(biometri.perdoruesiIAktivizuar() === perdoruesi.id);
+  useEffect(() => { biometri.eDisponueshme().then(setBioGati); }, []);
+  async function ndryshoBio() {
+    if (bioAktiv) { biometri.caktivizo(); setBioAktiv(false); return; }
+    const r = await biometri.aktivizo(perdoruesi.id);
+    if (r.ok) setBioAktiv(true); else setGabimi(r.gabim);
+  }
 
   async function ruajUsernamin() {
     await perditesoUsernamin(perdoruesi.id, username);
@@ -130,6 +139,17 @@ function EditoPerdoruesinFletushke({ perdoruesi, eUneja, onMbyll, onNdryshuar, o
         <input type="password" value={fjalekalimiIRi} onChange={e => setFjalekalimiIRi(e.target.value)} />
       </div>
       {fjalekalimiIRi && <button className="buton-sekondar" style={{ marginBottom: 18 }} onClick={ruajFjalekalimin}>Ruaj Fjalëkalimin</button>}
+
+      {eUneja && bioGati && (
+        <div style={{ borderTop: '1.5px solid var(--kufi)', paddingTop: 16, marginTop: 4, marginBottom: 16 }}>
+          <label style={{ display: 'block', fontSize: 13, fontWeight: 700, color: 'var(--tekst-zbehte)', marginBottom: 10 }}>
+            Hyrja me gjurmë gishti {bioAktiv ? '✅ aktive' : '➖ joaktive'}
+          </label>
+          <button className={bioAktiv ? 'buton-sekondar' : 'buton-plote'} onClick={ndryshoBio}>
+            {bioAktiv ? 'Çaktivizo gjurmën e gishtit' : '👆 Aktivizo gjurmën e gishtit'}
+          </button>
+        </div>
+      )}
 
       <div style={{ borderTop: '1.5px solid var(--kufi)', paddingTop: 16, marginTop: 4 }}>
         <label style={{ display: 'block', fontSize: 13, fontWeight: 700, color: 'var(--tekst-zbehte)', marginBottom: 10 }}>

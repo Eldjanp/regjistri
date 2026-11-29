@@ -1,5 +1,7 @@
-import React, { useState } from 'react';
-import { provoLogin, provoKodin2FA } from '../lib/auth';
+import React, { useEffect, useRef, useState } from 'react';
+import { provoLogin, provoKodin2FA, listoPerdoruesit } from '../lib/auth';
+import * as biometri from '../lib/biometri';
+import Fletushke from '../components/Fletushke';
 import { useAuth } from '../lib/AuthContext';
 
 export default function Login() {
@@ -9,6 +11,36 @@ export default function Login() {
   const [kodi2FA, setKodi2FA] = useState('');
   const [gabimi, setGabimi] = useState('');
   const [duke, setDuke] = useState(false);
+  const [kaGjurme, setKaGjurme] = useState(false);   // gjurma është e aktivizuar për një llogari
+  const [oferta, setOferta] = useState(null);        // përdoruesi për të cilin ofrohet aktivizimi
+  const provuarAuto = useRef(false);
+
+  async function hyrMeGjurme() {
+    setGabimi('');
+    const id = await biometri.hyrMeGjurme();
+    if (id === null) return;
+    const p = (await listoPerdoruesit()).find(u => u.id === id);
+    if (!p) { biometri.caktivizo(); setKaGjurme(false); setGabimi('Llogaria e lidhur me gjurmën nuk ekziston më. Hyr me fjalëkalim.'); return; }
+    hyriMeSukses(p);
+  }
+
+  useEffect(() => {
+    (async () => {
+      const gati = await biometri.eDisponueshme();
+      const aktiv = gati && biometri.perdoruesiIAktivizuar() !== null;
+      setKaGjurme(aktiv);
+      if (aktiv && !provuarAuto.current) { provuarAuto.current = true; hyrMeGjurme(); }
+    })();
+  }, []);
+
+  // Pas hyrjes së suksesshme me fjalëkalim: ofro aktivizimin e gjurmës nëse nuk është bërë ende.
+  async function perfundoHyrjen(p) {
+    if (await biometri.eDisponueshme() && biometri.perdoruesiIAktivizuar() !== p.id && !biometri.ofrimiIRefuzuar()) {
+      setOferta(p);
+      return;
+    }
+    hyriMeSukses(p);
+  }
 
   async function hyr() {
     setGabimi(''); setDuke(true);
@@ -16,7 +48,7 @@ export default function Login() {
       const r = await provoLogin(username, fjalekalimi);
       if (!r.ok) { setGabimi(r.gabim); return; }
       if (r.kerkohet2FA) { setPretendeshPer2FA(r.perdoruesi); return; }
-      hyriMeSukses(r.perdoruesi);
+      await perfundoHyrjen(r.perdoruesi);
     } finally { setDuke(false); }
   }
 
@@ -25,8 +57,27 @@ export default function Login() {
     try {
       const eSakte = await provoKodin2FA(pretendeshPer2FA.id, kodi2FA);
       if (!eSakte) { setGabimi('Kodi është gabim ose ka skaduar.'); return; }
-      hyriMeSukses(pretendeshPer2FA);
+      await perfundoHyrjen(pretendeshPer2FA);
     } finally { setDuke(false); }
+  }
+
+  function ofertaFletushke() {
+    return (
+      <Fletushke titulli="Hyrje me gjurmë gishti" onMbyll={() => { setOferta(null); hyriMeSukses(oferta); }}>
+        <div style={{ fontSize: 14.5, lineHeight: 1.6, marginBottom: 16 }}>
+          Dëshiron të hysh herën tjetër thjesht me gjurmën e gishtit, pa shkruar fjalëkalimin?
+          (Gishti duhet të jetë i regjistruar më parë në cilësimet e telefonit.)
+        </div>
+        <button className="buton-plote" onClick={async () => {
+          const r = await biometri.aktivizo(oferta.id);
+          if (!r.ok) { setGabimi(r.gabim); }
+          const p = oferta; setOferta(null); hyriMeSukses(p);
+        }}>Aktivizo</button>
+        <div style={{ marginTop: 12 }}>
+          <button className="buton-sekondar" onClick={() => { biometri.refuzoOfrimin(); const p = oferta; setOferta(null); hyriMeSukses(p); }}>Jo, faleminderit</button>
+        </div>
+      </Fletushke>
+    );
   }
 
   if (pretendeshPer2FA) {
@@ -56,6 +107,7 @@ export default function Login() {
             <button className="buton-sekondar" onClick={() => setPretendeshPer2FA(null)}>Kthehu</button>
           </div>
         </div>
+        {oferta && ofertaFletushke()}
       </div>
     );
   }
@@ -82,7 +134,11 @@ export default function Login() {
         <button className="buton-plote" onClick={hyr} disabled={duke || !username || !fjalekalimi}>
           {duke ? 'Duke kontrolluar…' : 'Hyr'}
         </button>
+        {kaGjurme && (
+          <button className="buton-gjurme" onClick={hyrMeGjurme}>👆 Hyr me gjurmë gishti</button>
+        )}
       </div>
+      {oferta && ofertaFletushke()}
     </div>
   );
 }
