@@ -151,7 +151,7 @@ async function ocrFoto(burimi, onProgres) {
     workerPath: baza + 'worker.min.js',
     corePath: baza,
     langPath: baza + 'lang',
-    gzip: true,
+    gzip: false,
     workerBlobURL: false,
     logger: m => { if (m.status === 'recognizing text' && onProgres) onProgres(m.progress); },
   });
@@ -163,8 +163,10 @@ async function ocrFoto(burimi, onProgres) {
 
 async function lexoPdf(buf, onProgres) {
   const pdfjs = await import('pdfjs-dist');
-  const punonjesi = (await import('pdfjs-dist/build/pdf.worker.min.mjs?url')).default;
-  pdfjs.GlobalWorkerOptions.workerSrc = punonjesi;
+  // Worker-i ngarkohet si skedar .js i zakonshëm (jo .mjs) — WebView-ja e Android nuk i shërben
+  // gjithmonë .mjs me llojin e duhur MIME.
+  const PdfWorker = (await import('pdfjs-dist/build/pdf.worker.min.mjs?worker')).default;
+  if (!pdfjs.GlobalWorkerOptions.workerPort) pdfjs.GlobalWorkerOptions.workerPort = new PdfWorker();
   const pdf = await pdfjs.getDocument({ data: buf }).promise;
   const rr = [];
   let karaktere = 0;
