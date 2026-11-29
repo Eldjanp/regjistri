@@ -9,6 +9,9 @@ import { lexoSkedarin, analizoRreshtat } from '../../lib/importoTema';
 
 // Paletë pikash-bullet që rrotullohet për çdo temë të listuar (vetëm për dallim vizual mes
 // rreshtave — jo lidhje me ndonjë kuptim tjetër).
+// Numri total i temave për një lëndë gjatë gjithë vitit shkollor.
+const TOTALI_TEMAVE = 35;
+
 const PIKAT_NGJYRE = ['var(--pike-1)', 'var(--pike-2)', 'var(--pike-3)', 'var(--pike-4)', 'var(--pike-5)'];
 
 // Seksioni "Tema": ditar i lëndës PËR KLASË (jo për nxënës) — listë e pakufizuar temash, sipas
@@ -88,7 +91,10 @@ export default function TabTemat({ klaseId, lendeId, vitId, vitEmri, lendeEmri }
     if (muajRi !== muajKyc) setMuajKyc(muajRi); else ringarko();
   }
 
+  const [hedhur, setHedhur] = useState(null); // sa tema janë hedhur gjithsej (gjithë viti) për këtë klasë+lëndë
+
   async function ringarko() {
+    setHedhur((await merrTemateLendes(klaseId, lendeId)).length);
     if (!muajKyc) { setTemat([]); return; }
     setTemat(await merrTemateMuajit(klaseId, lendeId, muajKyc));
   }
@@ -139,6 +145,16 @@ export default function TabTemat({ klaseId, lendeId, vitId, vitEmri, lendeEmri }
           {etiketaMuaj(muajKyc) || 'Zgjidh Muajin'} ▾
         </button>
       </div>
+
+      {hedhur !== null && (
+        <div className={`numruesi-temave ${hedhur > TOTALI_TEMAVE ? 'teper' : ''}`}>
+          <div className="numruesi-rresht">
+            <span>Tema të hedhura</span>
+            <b>{hedhur} / {TOTALI_TEMAVE}</b>
+          </div>
+          <div className="numruesi-bar"><div style={{ width: `${Math.min(100, (hedhur / TOTALI_TEMAVE) * 100)}%` }} /></div>
+        </div>
+      )}
 
       {temat === null && <div className="bosh-info">Duke u ngarkuar…</div>}
       {temat && temat.length === 0 && (

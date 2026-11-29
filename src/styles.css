@@ -477,3 +477,11 @@ table.regjistri-tabele thead th { background: #F5F3FC; font-size: 11px; color: v
 .importo-teksti { margin-bottom: 14px; font-size: 13px; }
 .importo-teksti summary { color: var(--marka); font-weight: 700; padding: 6px 0; }
 .importo-teksti pre { white-space: pre-wrap; max-height: 160px; overflow: auto; background: #F5F6FA; padding: 10px; border-radius: 10px; font-size: 12px; }
+
+/* ---------- Numruesi i temave të hedhura ---------- */
+.numruesi-temave { background: var(--marka-zbehte); border-radius: 14px; padding: 11px 14px; margin-bottom: 14px; }
+.numruesi-rresht { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; font-weight: 700; color: var(--tekst-zbehte); }
+.numruesi-rresht b { font-size: 17px; font-weight: 800; color: var(--marka); }
+.numruesi-bar { height: 7px; background: #fff; border-radius: 6px; margin-top: 8px; overflow: hidden; }
+.numruesi-bar > div { height: 100%; background: linear-gradient(90deg, #D99A1E, #FFD76A); border-radius: 6px; transition: width .3s; }
+.numruesi-temave.teper .numruesi-rresht b { color: #E8590C; }
