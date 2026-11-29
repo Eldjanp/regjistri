@@ -12,3 +12,4 @@ android/app/.cxx/
 *.aab
 
 .DS_Store
+public/ocr/

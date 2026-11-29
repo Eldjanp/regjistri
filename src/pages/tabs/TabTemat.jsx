@@ -1,10 +1,11 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Fletushke from '../../components/Fletushke';
 import {
-  merrTemateMuajit, merrTemateLendes, shtoTemenEKlases, perditesoTemenEKlases, fshiTemenEKlases, kopjoTematTeKlasat,
+  merrTemateMuajit, merrTemateLendes, shtoTemenEKlases, shtoTemaTeShumta, perditesoTemenEKlases, fshiTemenEKlases, kopjoTematTeKlasat,
   listoMuajtEVitit, etiketaMuaj, listoKlasat
 } from '../../lib/data';
 import { sotISO, shfaqDitMuaj } from '../../lib/datat';
+import { lexoSkedarin, analizoRreshtat } from '../../lib/importoTema';
 
 // Paletë pikash-bullet që rrotullohet për çdo temë të listuar (vetëm për dallim vizual mes
 // rreshtave — jo lidhje me ndonjë kuptim tjetër).
@@ -52,6 +53,39 @@ export default function TabTemat({ klaseId, lendeId, vitId, vitEmri, lendeEmri }
     const synim = klasatE.filter(k => zgjedhur.includes(k.id));
     if (!temaPerKopjim.length || !synim.length) return;
     setRezultati(await kopjoTematTeKlasat(temaPerKopjim, synim, lendeId));
+  }
+
+  // ---- Importimi nga skedar i jashtëm (foto / Word / Excel / PDF / CSV / TXT)
+  const inputSkedari = useRef(null);
+  const [imp, setImp] = useState(null); // {faza:'duke'|'rishikim'|'gabim'|'perfunduar', ...}
+
+  async function zgjidhurSkedar(e) {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    setImp({ faza: 'duke', emri: file.name, progresi: null });
+    try {
+      const { rreshta, tekstiIPlote } = await lexoSkedarin(file, p => setImp(x => x && ({ ...x, progresi: p })));
+      const gjetur = analizoRreshtat(rreshta, vitEmri);
+      const parazgjedhja = muajKyc ? `${muajKyc}-01` : sotISO();
+      setImp({
+        faza: 'rishikim', emri: file.name, tekstiIPlote,
+        items: gjetur.map(g => ({ ...g, paDate: !g.data, data: g.data || parazgjedhja })),
+      });
+    } catch (err) {
+      setImp({ faza: 'gabim', emri: file.name, mesazhi: err && err.message ? err.message : String(err) });
+    }
+  }
+  const ndryshoItem = (id, ndryshim) => setImp(x => ({ ...x, items: x.items.map(i => i.id === id ? { ...i, ...ndryshim } : i) }));
+
+  async function importoTemat() {
+    const zgjedhura = imp.items.filter(i => i.zgjedhur && i.titulli.trim() && i.data);
+    if (!zgjedhura.length) return;
+    const r = await shtoTemaTeShumta({ klaseId, lendeId, vitId, temat: zgjedhura });
+    const datatE = zgjedhura.map(i => i.data).sort();
+    setImp({ faza: 'perfunduar', rezultati: r });
+    const muajRi = datatE[0].slice(0, 7);
+    if (muajRi !== muajKyc) setMuajKyc(muajRi); else ringarko();
   }
 
   async function ringarko() {
@@ -127,6 +161,9 @@ export default function TabTemat({ klaseId, lendeId, vitId, vitEmri, lendeEmri }
       {temat && temat.length > 0 && (
         <button className="buton-kopjo" onClick={hapKopjimin}>⧉ Kopjo temat te klasa të tjera</button>
       )}
+      <input ref={inputSkedari} type="file" hidden onChange={zgjidhurSkedar}
+        accept="image/*,.png,.jpg,.jpeg,.pdf,.docx,.xlsx,.xls,.ods,.csv,.txt" />
+      <button className="fab fab-importo" onClick={() => inputSkedari.current && inputSkedari.current.click()} aria-label="Importo tema nga skedar">⬆</button>
       <button className="fab" onClick={hapPerShtim}>+</button>
 
       {dukeZgjedhMuajin && (
@@ -142,6 +179,60 @@ export default function TabTemat({ klaseId, lendeId, vitId, vitEmri, lendeEmri }
               </button>
             ))}
           </div>
+        </Fletushke>
+      )}
+
+      {imp && (
+        <Fletushke titulli="Importo tema nga skedar" onMbyll={() => { if (imp.faza !== 'duke') setImp(null); }}>
+          {imp.faza === 'duke' && (
+            <div className="importo-duke">
+              Duke lexuar "{imp.emri}"…
+              {imp.progresi != null && <div className="importo-bar"><div style={{ width: `${Math.round(imp.progresi * 100)}%` }} /></div>}
+              <small>Fotot lexohen me OCR dhe mund të zgjasin disa sekonda.</small>
+            </div>
+          )}
+          {imp.faza === 'gabim' && (
+            <>
+              <div className="rezultat-kopjo" style={{ background: '#FFF5F5', color: '#C92A2A' }}>{imp.mesazhi}</div>
+              <button className="buton-plote" onClick={() => setImp(null)}>Mbyll</button>
+            </>
+          )}
+          {imp.faza === 'perfunduar' && (
+            <>
+              <div className="rezultat-kopjo">
+                U importuan {imp.rezultati.shtuar} tema{imp.rezultati.anashkaluar ? `, ${imp.rezultati.anashkaluar} ekzistonin tashmë (u anashkaluan)` : ''}.
+              </div>
+              <button className="buton-plote" onClick={() => setImp(null)}>Mbyll</button>
+            </>
+          )}
+          {imp.faza === 'rishikim' && (
+            <>
+              <div className="importo-info">
+                {imp.items.length
+                  ? <>U gjetën <b>{imp.items.length}</b> tema nga "{imp.emri}". Kontrolloji, ndrysho titullin/datën nëse duhet, dhe hiq shenjën te ato që s'i do.</>
+                  : <>S'u gjet asnjë temë në "{imp.emri}". Shiko tekstin e lexuar më poshtë.</>}
+              </div>
+              <div className="importo-lista">
+                {imp.items.map(i => (
+                  <div key={i.id} className={`importo-rresht ${i.zgjedhur ? '' : 'joaktiv'}`}>
+                    <input type="checkbox" checked={i.zgjedhur} onChange={e => ndryshoItem(i.id, { zgjedhur: e.target.checked })} />
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <textarea rows={2} value={i.titulli} onChange={e => ndryshoItem(i.id, { titulli: e.target.value })} />
+                      <input type="date" value={i.data} onChange={e => ndryshoItem(i.id, { data: e.target.value, paDate: false })} />
+                      {i.paDate && <span className="importo-pa-date">pa datë në skedar — zgjidhe</span>}
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <details className="importo-teksti">
+                <summary>Teksti i lexuar nga skedari</summary>
+                <pre>{imp.tekstiIPlote}</pre>
+              </details>
+              <button className="buton-plote" onClick={importoTemat} disabled={!imp.items.some(i => i.zgjedhur && i.titulli.trim() && i.data)}>
+                Importo {imp.items.filter(i => i.zgjedhur).length} tema
+              </button>
+            </>
+          )}
         </Fletushke>
       )}
 

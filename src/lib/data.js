@@ -130,6 +130,30 @@ export async function kopjoTematTeKlasat(temat, klasatSynim, lendeId) {
   return { shtuar, anashkaluar };
 }
 
+// Shton shumë tema njëherësh (nga importimi i një skedari). Anashkalon ato që ekzistojnë tashmë
+// te kjo klasë (i njëjti titull + e njëjta datë). Kthen {shtuar, anashkaluar}.
+export async function shtoTemaTeShumta({ klaseId, lendeId, vitId, temat }) {
+  const t = await merrTe(['temaMesimit']);
+  const perdorur = new Set(t.temaMesimit.map(x => x.id));
+  const celes = (kl, le, d, tt) => `${kl}|${le}|${d}|${(tt || '').trim().toLowerCase()}`;
+  const ekzistuese = new Set(t.temaMesimit.map(x => celes(x.klase_id, x.lende_id, x.data, x.tema_mesimore)));
+  let shtuar = 0, anashkaluar = 0;
+  for (const tema of temat) {
+    const c = celes(klaseId, lendeId, tema.data, tema.titulli);
+    if (ekzistuese.has(c)) { anashkaluar++; continue; }
+    let id = idENre();
+    while (perdorur.has(id)) id -= 1;
+    perdorur.add(id);
+    await ruaj('temaMesimit', {
+      id, klase_id: klaseId, lende_id: lendeId, vit_shkollor_id: vitId,
+      data: tema.data, tema_mesimore: tema.titulli.trim(), shenime: '', krijuar_me: new Date().toISOString(),
+    });
+    ekzistuese.add(c);
+    shtuar++;
+  }
+  return { shtuar, anashkaluar };
+}
+
 export async function perditesoTemenEKlases(id, { data, temaMesimore, shenime }) {
   const t = await merrTe(['temaMesimit']);
   const ekz = t.temaMesimit.find(x => x.id === id);

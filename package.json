@@ -4,8 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
+    "dev": "node scripts/kopjo-ocr.mjs && vite",
+    "build": "node scripts/kopjo-ocr.mjs && vite build",
     "preview": "vite preview"
   },
   "dependencies": {
@@ -16,9 +16,13 @@
     "@capacitor/filesystem": "^6.0.3",
     "@capacitor/share": "^6.0.3",
     "@capacitor/status-bar": "^6.0.2",
+    "mammoth": "^1.8.0",
+    "pdfjs-dist": "^4.10.38",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "react-router-dom": "^6.28.0"
+    "react-router-dom": "^6.28.0",
+    "tesseract.js": "^5.1.1",
+    "xlsx": "^0.18.5"
   },
   "devDependencies": {
     "@capacitor/cli": "^6.2.0",

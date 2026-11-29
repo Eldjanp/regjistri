@@ -459,3 +459,21 @@ table.regjistri-tabele thead th { background: #F5F3FC; font-size: 11px; color: v
 .buton-fshi-teme { display: block; width: 100%; margin-top: 12px; padding: 13px; border-radius: 14px; border: 1.5px solid #FFC9C9; background: #FFF5F5; color: #E03131; font-weight: 800; font-size: 14px; }
 
 .buton-gjurme { display: block; width: 100%; margin-top: 14px; padding: 15px; border-radius: 16px; border: 1.5px solid var(--marka); background: var(--marka-zbehte); color: var(--marka); font-weight: 800; font-size: 16px; }
+
+/* ---------- Importimi i temave nga skedar ---------- */
+.fab-importo { right: calc(50% - min(520px, calc(100% - 32px)) / 2 + 76px); background: var(--marka); box-shadow: 0 10px 24px rgba(59,76,158,0.4); font-size: 24px; }
+.importo-duke { padding: 18px 4px 26px; font-weight: 700; line-height: 1.6; }
+.importo-duke small { display: block; margin-top: 10px; font-weight: 500; color: var(--tekst-zbehte); }
+.importo-bar { height: 8px; background: var(--marka-zbehte); border-radius: 6px; margin-top: 12px; overflow: hidden; }
+.importo-bar > div { height: 100%; background: var(--marka); transition: width .2s; }
+.importo-info { font-size: 14px; line-height: 1.55; margin-bottom: 12px; }
+.importo-lista { max-height: 46vh; overflow-y: auto; margin: 0 -4px 12px; padding: 0 4px; }
+.importo-rresht { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid var(--kufi); }
+.importo-rresht.joaktiv { opacity: 0.5; }
+.importo-rresht > input[type=checkbox] { width: 22px; height: 22px; margin-top: 8px; flex-shrink: 0; }
+.importo-rresht textarea { width: 100%; font: inherit; font-weight: 600; font-size: 14.5px; padding: 8px 10px; border: 1.5px solid var(--kufi); border-radius: 10px; resize: vertical; background: #fff; color: var(--tekst); }
+.importo-rresht input[type=date] { margin-top: 6px; width: auto; padding: 7px 10px; font-size: 14px; }
+.importo-pa-date { display: block; font-size: 12px; font-weight: 700; color: #E8590C; margin-top: 4px; }
+.importo-teksti { margin-bottom: 14px; font-size: 13px; }
+.importo-teksti summary { color: var(--marka); font-weight: 700; padding: 6px 0; }
+.importo-teksti pre { white-space: pre-wrap; max-height: 160px; overflow: auto; background: #F5F6FA; padding: 10px; border-radius: 10px; font-size: 12px; }
