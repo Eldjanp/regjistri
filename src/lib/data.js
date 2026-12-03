@@ -54,6 +54,12 @@ const EMRAT_E_MUAJVE = [
 
 // Kthen 12 muajt e vitit shkollor (p.sh. "2026-2027"), secili me vitin kalendarik që i përket
 // (Janar–Gusht → viti i dytë, Shtator–Dhjetor → viti i parë), njësoj si zgjedhësi i muajve.
+export function periudhaPerMuaj(muaji) {
+  if (muaji >= 9 && muaji <= 12) return 'p1';
+  if (muaji >= 1 && muaji <= 3) return 'p2';
+  return 'p3';
+}
+
 export function listoMuajtEVitit(vitEmri) {
   const pjeset = (vitEmri || '').split('-').map(s => parseInt(s, 10));
   const vitiPare = pjeset[0] || new Date().getFullYear();
@@ -172,10 +178,20 @@ export async function fshiTemenEKlases(id) {
 export async function merrGridinERegjistrit(klaseId, lendeId, periudha) {
   const [nxenesit, t] = await Promise.all([
     listoNxenesitEKlases(klaseId),
-    merrTe(['regjistriKolonatDatash', 'regjistriHyrje', 'regjistriShenimeDate'])
+    merrTe(['regjistriKolonatDatash', 'regjistriHyrje', 'regjistriShenimeDate', 'temaMesimit'])
   ]);
-  const datat = filtroPer(t.regjistriKolonatDatash, klaseId, lendeId, periudha)
-    .map(k => k.data).sort();
+  const kolonat = t.regjistriKolonatDatash.filter(k => k.klase_id === klaseId && k.lende_id === lendeId);
+  const set = new Set(kolonat.filter(k => k.periudha === periudha).map(k => k.data));
+  // Datat e temave (seksioni Tema) shfaqen automatikisht si kolona në Regjistër, në periudhën
+  // sipas muajit, përveç nëse data ka tashmë kolonë në një periudhë tjetër.
+  const tjeraKolona = new Set(kolonat.filter(k => k.periudha !== periudha).map(k => k.data));
+  for (const tm of t.temaMesimit || []) {
+    if (tm.klase_id !== klaseId || tm.lende_id !== lendeId || !tm.data) continue;
+    const muaji = parseInt(String(tm.data).slice(5, 7), 10);
+    if (muaji && periudhaPerMuaj(muaji) === periudha && !tjeraKolona.has(tm.data)) set.add(tm.data);
+  }
+  const datat = [...set].sort();
+  const datatTema = (t.temaMesimit || []).filter(tm => tm.klase_id === klaseId && tm.lende_id === lendeId).map(tm => tm.data);
   const hyrjet = filtroPer(t.regjistriHyrje, klaseId, lendeId, periudha);
   const shenimetDatash = filtroPer(t.regjistriShenimeDate, klaseId, lendeId, periudha);
   const rreshtat = nxenesit.map(nx => ({
@@ -183,7 +199,7 @@ export async function merrGridinERegjistrit(klaseId, lendeId, periudha) {
     hyrjet: hyrjet.filter(h => h.nxenes_id === nx.id),
     shenimetDatash: shenimetDatash.filter(s => s.nxenes_id === nx.id)
   }));
-  return { datat, rreshtat };
+  return { datat, datatTema, rreshtat };
 }
 
 // vlera: '1'-'10' (notë) ose 'M' (mungesë) — fusha "lloji" ("note"/"mungese") e tabelës

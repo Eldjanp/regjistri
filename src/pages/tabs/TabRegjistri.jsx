@@ -24,6 +24,10 @@ export default function TabRegjistri({ klaseId, lendeId, vitId, periudha, vitEmr
   }
 
   async function fshiDaten(data) {
+    if ((gridi.datatTema || []).includes(data)) {
+      alert('Kjo datë vjen nga seksioni Tema. Për ta hequr, fshije ose ndryshoje temën përkatëse te Tema.');
+      return;
+    }
     if (!confirm(`Fshi kolonën e datës ${shfaqDitMuaj(data)} dhe gjithë notat e saj?`)) return;
     await fshiKolonenEDates(klaseId, lendeId, periudha, data);
     ringarko();
