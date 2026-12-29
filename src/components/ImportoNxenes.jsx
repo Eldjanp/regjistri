@@ -84,7 +84,7 @@ export default function ImportoNxenes({ klaseId, onMbyll, onPerfunduar }) {
 
       {imp.faza === 'perfunduar' && (
         <>
-          <div className="rezultat-kopjo">U shtuan {imp.shtuar} nxënës në klasë.</div>
+          <div className="rezultat-kopjo">U shtuan {imp.shtuar} nxënës në këtë klasë. Ata shfaqen tani edhe te moduli kryesor "Nxënësit".</div>
           <button className="buton-plote" onClick={onMbyll}>Mbyll</button>
         </>
       )}

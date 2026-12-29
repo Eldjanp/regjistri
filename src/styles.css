@@ -496,3 +496,11 @@ table.regjistri-tabele thead th { background: #F5F3FC; font-size: 11px; color: v
 .krye-veprim { background: rgba(255,255,255,0.16); color: #fff; border: 1px solid rgba(255,255,255,0.28); border-radius: 12px; height: 38px; padding: 0 11px; font-size: 13px; font-weight: 800; white-space: nowrap; }
 .krye-veprim:active { background: rgba(255,255,255,0.3); }
 .mbeshtjellesi-tabele { margin-bottom: 110px; }
+
+.kerko-nxenes { width: 100%; box-sizing: border-box; margin-bottom: 10px; padding: 12px 14px; border: 1.5px solid var(--kufi); border-radius: 14px; background: #fff; font: inherit; font-size: 15px; color: var(--tekst); -webkit-appearance: none; appearance: none; }
+.filtra-klasash { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 12px; margin-bottom: 4px; -webkit-overflow-scrolling: touch; }
+.filtra-klasash button { flex-shrink: 0; padding: 8px 14px; border-radius: 999px; border: 1.5px solid var(--kufi); background: #fff; color: var(--tekst); font-weight: 700; font-size: 13px; white-space: nowrap; }
+.filtra-klasash button.aktiv { background: var(--marka); border-color: var(--marka); color: #fff; }
+.zgjedhje-gjinia { display: flex; gap: 10px; }
+.zgjedhje-gjinia button { flex: 1; padding: 12px; border-radius: 12px; border: 1.5px solid var(--kufi); background: #fff; color: var(--tekst); font-weight: 800; font-size: 15px; }
+.zgjedhje-gjinia button.aktiv { background: var(--marka); border-color: var(--marka); color: #fff; }

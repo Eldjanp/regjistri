@@ -362,18 +362,27 @@ export async function listoTeGjithNxenesit() {
     .sort((a, b) => a.emri.localeCompare(b.emri, 'sq') || (a.mbiemri || '').localeCompare(b.mbiemri || '', 'sq'));
 }
 
-export async function shtoNxenesin({ emri, mbiemri }) {
-  const rreshti = { id: idENre(), emri: emri.trim(), mbiemri: (mbiemri || '').trim() };
+// Fushat shtesë përdorin të njëjtat kolona si desktop-i (amze = ID/amza, data_lindjes, vendlindja,
+// adresa, emri_prindit = atësia, telefoni_prindit, gjinia 'M'/'F'), që backup-i të shkojë në të dy drejtimet.
+const FUSHAT_SHTESE = ['amze', 'data_lindjes', 'vendlindja', 'adresa', 'emri_prindit', 'telefoni_prindit', 'gjinia'];
+function pastroShtesat(f = {}) {
+  const r = {};
+  for (const k of FUSHAT_SHTESE) if (k in f) r[k] = typeof f[k] === 'string' ? f[k].trim() : (f[k] ?? '');
+  return r;
+}
+
+export async function shtoNxenesin({ emri, mbiemri, ...shtese }) {
+  const rreshti = { id: idENre(), emri: emri.trim(), mbiemri: (mbiemri || '').trim(), ...pastroShtesat(shtese) };
   await ruaj('nxenesit', rreshti);
   return rreshti;
 }
 
 // RUAJ fushat ekzistuese (amzë, datëlindja, adresa, emri/telefoni i prindit, gjinia — të ardhura
 // nga desktop-i) — mos i mbishkruaj me vetëm {id, emri, mbiemri}.
-export async function perditesoNxenesin(id, { emri, mbiemri }) {
+export async function perditesoNxenesin(id, { emri, mbiemri, ...shtese }) {
   const t = await merrTe(['nxenesit']);
   const ekzistuesi = t.nxenesit.find(n => n.id === id);
-  await ruaj('nxenesit', { ...(ekzistuesi || {}), id, emri: emri.trim(), mbiemri: (mbiemri || '').trim() });
+  await ruaj('nxenesit', { ...(ekzistuesi || {}), id, emri: emri.trim(), mbiemri: (mbiemri || '').trim(), ...pastroShtesat(shtese) });
 }
 
 export async function fshiNxenesin(id) {

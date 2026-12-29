@@ -122,8 +122,12 @@ export async function fshi(emriStore, id) {
 
 // ID-të e reja gjenerohen lokalisht (numra negativë të vegjël të rastësishëm, që të mos
 // përplasen kurrë me ID-të pozitive të njëra-numëruara që vijnë nga baza SQLite e desktop-it).
+let idEFundit = 0;
 export function idENre() {
-  return -Math.floor(Date.now() * 1000 + Math.random() * 1000);
+  let id = Math.floor(Date.now() * 1000 + Math.random() * 1000);
+  if (id <= idEFundit) id = idEFundit + 1; // asnjëherë dy ID të njëjta rresht (p.sh. import i shumë nxënësve)
+  idEFundit = id;
+  return -id;
 }
 
 export async function eksportoNeJSON() {
