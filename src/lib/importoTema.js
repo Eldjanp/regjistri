@@ -123,6 +123,75 @@ export function analizoRreshtat(rreshtat, vitEmri) {
   return items;
 }
 
+// ---------------------------------------------------------------- ANALIZA E LISTËS SË NXËNËSVE
+
+const FJALE_KRYE_NX = new Set(['nr', 'nxenesi', 'nxenesit', 'emri', 'mbiemri', 'emer', 'mbiemer', 'emrimbiemri', 'mbiemriemri',
+  'gjinia', 'gjini', 'datelindja', 'lindja', 'ditelindja', 'adresa', 'telefoni', 'prindi', 'nenshkrimi', 'nr.', 'rendor']);
+const FJALE_TITULLI_NX = /^(lista|klasa|shkolla|viti|mesuesi|mesuesja|drejtori|drejtoria|data|tema|periudha|regjistri|plani|paralelja|totali|gjithsej|nxenes)\b/;
+const GJINIA = new Set(['m', 'f', 'mashkull', 'femer', 'mash', 'fem', 'djale', 'vajze', 'm.', 'f.']);
+const TOKEN_EMRI = /^[A-Za-zËëÇçÀ-ÿ][A-Za-zËëÇçÀ-ÿ'’.\-]*$/;
+
+function titullo(t) {
+  // HOXHA → Hoxha; hoxha → Hoxha; "Ana-Maria" ruhet
+  return t.split('-').map(p => p ? p.charAt(0).toLocaleUpperCase('sq') + p.slice(1).toLocaleLowerCase('sq') : p).join('-');
+}
+const pastroToken = t => t.replace(/^[^A-Za-zËëÇçÀ-ÿ]+|[^A-Za-zËëÇçÀ-ÿ'’\-]+$/g, '');
+
+// rreshtat: Array<string[]>. opsione.mbiemriPare: në skedar mbiemri vjen para emrit.
+export function analizoNxenesit(rreshtat, { mbiemriPare = null } = {}) {
+  let mbPare = mbiemriPare === true;
+  let renditjaZbuluar = false;
+  const rezultat = [];
+  let id = 1;
+  for (const rr of rreshtat) {
+    let qel = rr.map(c => String(c ?? '').replace(/\s+/g, ' ').trim()).filter(Boolean);
+    if (!qel.length) continue;
+    // kreu i tabelës?
+    const fjalet = pa(qel.join(' ')).split(/[^a-z.]+/).filter(Boolean);
+    if (fjalet.length && fjalet.every(f => FJALE_KRYE_NX.has(f))) {
+      const ie = qel.findIndex(c => /^emri?$|^emer$/.test(pa(c)));
+      const im = qel.findIndex(c => /^mbiemri?$|^mbiemer$/.test(pa(c)));
+      if (!renditjaZbuluar && mbiemriPare === null && ie >= 0 && im >= 0) { mbPare = im < ie; renditjaZbuluar = true; }
+      else if (!renditjaZbuluar && mbiemriPare === null) {
+        const tj = pa(qel.join(' '));
+        if (/mbiemr\w*\s+emr\w*/.test(tj)) { mbPare = true; renditjaZbuluar = true; }
+        else if (/(^|\s)emr\w*\s+mbiemr\w*/.test(tj)) { mbPare = false; renditjaZbuluar = true; }
+      }
+      continue;
+    }
+    if (FJALE_TITULLI_NX.test(pa(qel[0]))) continue;
+    // hiq qelizat numerike / gjininë / data
+    qel = qel.map(c => c.replace(/^\s*\d{1,3}\s*[.)\-:]\s*/, '').replace(/^\s*\d{1,3}\s+(?=[A-Za-zËëÇç])/, '').trim())
+      .filter(c => c && !/^[\d\s./\-:,]+$/.test(c) && !GJINIA.has(pa(c)));
+    if (!qel.length) continue;
+    let emri, mbiemri;
+    const emrat = qel.filter(c => /[A-Za-zËëÇçÀ-ÿ]{2}/.test(c));
+    const pastaQel = c => c.split(/\s+/).map(pastroToken).filter(t => t && TOKEN_EMRI.test(t) && !GJINIA.has(pa(t)) && !/\d/.test(t));
+    if (emrat.length >= 2 && emrat.slice(0, 2).every(c => pastaQel(c).length >= 1 && pastaQel(c).length <= 2)) {
+      const a = pastaQel(emrat[0]).map(titullo).join(' '), b = pastaQel(emrat[1]).map(titullo).join(' ');
+      [emri, mbiemri] = mbPare ? [b, a] : [a, b];
+    } else {
+      let tok = pastaQel(emrat.length ? emrat[0] : qel[0]);
+      const presje = /,/.test(emrat[0] || '');
+      if (!tok.length) continue;
+      tok = tok.map(titullo);
+      if (tok.length === 1) { emri = tok[0]; mbiemri = ''; }
+      else if (presje || mbPare) { mbiemri = tok[0]; emri = tok.slice(1).join(' '); }
+      else { mbiemri = tok[tok.length - 1]; emri = tok.slice(0, -1).join(' '); }
+    }
+    if (!emri || emri.replace(/[^A-Za-zËëÇçÀ-ÿ]/g, '').length < 2) continue;
+    if (emri.split(/\s+/).length + (mbiemri ? mbiemri.split(/\s+/).length : 0) > 5) continue; // rresht i gjatë = tekst, jo emër
+    rezultat.push({ id: id++, emri, mbiemri, zgjedhur: true, dyshim: !mbiemri });
+  }
+  // pa dublikate në vetë skedarin
+  const pare = new Set();
+  return rezultat.filter(r => {
+    const k = pa(`${r.emri} ${r.mbiemri}`);
+    if (pare.has(k)) return false;
+    pare.add(k); return true;
+  });
+}
+
 // ---------------------------------------------------------------- LEXIMI I SKEDARËVE
 // Çdo lexues kthen Array<string[]> (rreshta me qeliza).
 

@@ -489,3 +489,5 @@ table.regjistri-tabele thead th { background: #F5F3FC; font-size: 11px; color: v
 
 .importo-detaje { margin-top: 10px; font-size: 12px; }
 .importo-detaje pre { white-space: pre-wrap; background: #F5F6FA; padding: 8px; border-radius: 8px; max-height: 30vh; overflow: auto; }
+.importo-nx-emrat { display: flex; gap: 8px; }
+.importo-nx-emrat input { flex: 1; min-width: 0; font: inherit; font-weight: 600; font-size: 14.5px; padding: 8px 10px; border: 1.5px solid var(--kufi); border-radius: 10px; background: #fff; color: var(--tekst); }

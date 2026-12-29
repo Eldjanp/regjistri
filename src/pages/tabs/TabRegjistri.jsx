@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import Fletushke from '../../components/Fletushke';
+import ImportoNxenes from '../../components/ImportoNxenes';
 import { merrGridinERegjistrit, vendosHyrje, shtoKolonaDate, fshiKolonenEDates } from '../../lib/data';
 import { shfaqDitMuaj, parseDataFleksibel, sotISO } from '../../lib/datat';
 
@@ -10,6 +11,7 @@ export default function TabRegjistri({ klaseId, lendeId, vitId, periudha, vitEmr
   const [dukeShtoDate, setDukeShtoDate] = useState(false);
   const [dataEre, setDataEre] = useState('');
   const [qeliza, setQeliza] = useState(null); // { nxenesId, data }
+  const [dukeImportuar, setDukeImportuar] = useState(false);
 
   async function ringarko() {
     setGridi(await merrGridinERegjistrit(klaseId, lendeId, periudha));
@@ -41,8 +43,19 @@ export default function TabRegjistri({ klaseId, lendeId, vitId, periudha, vitEmr
   }
 
   if (gridi === null) return <div className="bosh-info">Duke u ngarkuar…</div>;
+  const panelImporti = dukeImportuar && (
+    <ImportoNxenes klaseId={klaseId} onMbyll={() => setDukeImportuar(false)} onPerfunduar={ringarko} />
+  );
   if (gridi.rreshtat.length === 0) {
-    return <div className="bosh-info">Kjo klasë s'ka ende nxënës të caktuar në të dhënat e importuara.</div>;
+    return (
+      <>
+        <div className="bosh-info">
+          Kjo klasë s'ka ende nxënës.
+          <button className="buton-plote" style={{ marginTop: 16 }} onClick={() => setDukeImportuar(true)}>⬆ Importo listën e nxënësve nga skedar</button>
+        </div>
+        {panelImporti}
+      </>
+    );
   }
 
   return (
@@ -81,6 +94,8 @@ export default function TabRegjistri({ klaseId, lendeId, vitId, periudha, vitEmr
       )}
 
       <button className="fab" onClick={() => setDukeShtoDate(true)}>+</button>
+      <button className="fab fab-importo" title="Importo nxënës nga skedar" onClick={() => setDukeImportuar(true)}>⬆</button>
+      {panelImporti}
 
       {dukeShtoDate && (
         <Fletushke titulli="Shto Datë të Re" onMbyll={() => setDukeShtoDate(false)}>

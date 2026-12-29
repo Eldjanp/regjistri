@@ -395,6 +395,19 @@ export async function vendosKlasenENxenesit(nxenesId, klaseId) {
   await ruaj('caktimetKlase', { id: idENre(), nxenes_id: nxenesId, klase_id: klaseId, vit_shkollor_id: klase.vit_shkollor_id });
 }
 
+// Shton shumë nxënës menjëherë në një klasë (import nga skedar). Renditja alfabetike del vetvetiu
+// nga listoNxenesitEKlases. Rikthen numrin e shtuar.
+export async function shtoNxenesTeShumte(klaseId, lista) {
+  let shtuar = 0;
+  for (const n of lista) {
+    if (!n.emri || !n.emri.trim()) continue;
+    const r = await shtoNxenesin({ emri: n.emri, mbiemri: n.mbiemri });
+    await vendosKlasenENxenesit(r.id, klaseId);
+    shtuar++;
+  }
+  return shtuar;
+}
+
 // ============== Klasat (krijim i ri) ==============
 export async function shtoKlasen({ emri, niveli, vitShkollorId }) {
   const rreshti = { id: idENre(), emri: emri.trim(), niveli: Number(niveli) || 0, vit_shkollor_id: vitShkollorId };
