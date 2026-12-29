@@ -10,6 +10,7 @@ export default function Krye({ titulli, nentitulli, prapa = '/' }) {
         <h1>{titulli}</h1>
         {nentitulli ? <small>{nentitulli}</small> : null}
       </div>
+      <div id="krye-veprime" className="krye-veprime" />
     </div>
   );
 }

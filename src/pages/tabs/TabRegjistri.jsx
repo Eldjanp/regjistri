@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import Fletushke from '../../components/Fletushke';
 import ImportoNxenes from '../../components/ImportoNxenes';
 import { merrGridinERegjistrit, vendosHyrje, shtoKolonaDate, fshiKolonenEDates } from '../../lib/data';
@@ -12,6 +13,8 @@ export default function TabRegjistri({ klaseId, lendeId, vitId, periudha, vitEmr
   const [dataEre, setDataEre] = useState('');
   const [qeliza, setQeliza] = useState(null); // { nxenesId, data }
   const [dukeImportuar, setDukeImportuar] = useState(false);
+  const [kryeCel, setKryeCel] = useState(null);
+  useEffect(() => { setKryeCel(document.getElementById('krye-veprime')); }, []);
 
   async function ringarko() {
     setGridi(await merrGridinERegjistrit(klaseId, lendeId, periudha));
@@ -43,6 +46,12 @@ export default function TabRegjistri({ klaseId, lendeId, vitId, periudha, vitEmr
   }
 
   if (gridi === null) return <div className="bosh-info">Duke u ngarkuar…</div>;
+  // Butonat jashtë tabelës: në krye të faqes, pranë emrit të lëndës/klasës (që të mos mbulojnë nxënësin e fundit)
+  const butonatKrye = kryeCel && createPortal(
+    <>
+      {gridi.rreshtat.length > 0 && <button className="krye-veprim" onClick={() => setDukeShtoDate(true)} aria-label="Shto datë">+ Datë</button>}
+      <button className="krye-veprim" onClick={() => setDukeImportuar(true)} aria-label="Importo nxënës nga skedar">⬆ Nxënës</button>
+    </>, kryeCel);
   const panelImporti = dukeImportuar && (
     <ImportoNxenes klaseId={klaseId} onMbyll={() => setDukeImportuar(false)} onPerfunduar={ringarko} />
   );
@@ -54,6 +63,7 @@ export default function TabRegjistri({ klaseId, lendeId, vitId, periudha, vitEmr
           <button className="buton-plote" style={{ marginTop: 16 }} onClick={() => setDukeImportuar(true)}>⬆ Importo listën e nxënësve nga skedar</button>
         </div>
         {panelImporti}
+        {butonatKrye}
       </>
     );
   }
@@ -90,11 +100,10 @@ export default function TabRegjistri({ klaseId, lendeId, vitId, periudha, vitEmr
         </table>
       </div>
       {gridi.datat.length === 0 && (
-        <div className="bosh-info">S'ka ende asnjë datë e shtuar. Prek "+" për ta shtuar.</div>
+        <div className="bosh-info">S'ka ende asnjë datë e shtuar. Prek "+ Datë" lart për ta shtuar.</div>
       )}
 
-      <button className="fab" onClick={() => setDukeShtoDate(true)}>+</button>
-      <button className="fab fab-importo" title="Importo nxënës nga skedar" onClick={() => setDukeImportuar(true)}>⬆</button>
+      {butonatKrye}
       {panelImporti}
 
       {dukeShtoDate && (
