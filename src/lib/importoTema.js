@@ -46,6 +46,11 @@ export function gjejDaten(tekst, vitEmri) {
   if (m && vlefshme(+m[1], +m[2]) && +m[2] !== 7 && +m[2] !== 8) {
     return { iso: ISO(inferoVitin(+m[2], vitEmri), m[2], m[1]), nga: m.index, deri: m.index + m[0].length };
   }
+  // Qeliza që është vetëm datë dhe OCR e ka lexuar "/" si 1, I, l ose | (p.sh. "22109" = 22/09)
+  m = /^\s*(\d{2})\s*[1Il|]\s*(\d{2})\s*$/.exec(tekst);
+  if (m && vlefshme(+m[1], +m[2]) && +m[2] !== 7 && +m[2] !== 8) {
+    return { iso: ISO(inferoVitin(+m[2], vitEmri), m[2], m[1]), nga: 0, deri: tekst.length };
+  }
   return null;
 }
 
@@ -55,6 +60,9 @@ const KRYE_DOKUMENTI = /^(shkolla|viti\s+shkollor|klasa|lenda|mesuesi|plani|plan
 function pastroTitullin(t) {
   return (t || '')
     .replace(/^[\s|]+/, '')
+    // mbeturina OCR para titullit: pika/simbole të lexuara si ©, “>, 8 etj.
+    .replace(/^[^A-Za-zËëÇç0-9]+/, '')
+    .replace(/^[0-9©®@&]{1,2}\s+(?=[A-ZËÇ][a-zëç])/, '')
     .replace(/^\s*(\d{1,3}\s*[.)\-:]\s+|[•·▪●■*\-–—]\s*)/, '')
     .replace(/\s+/g, ' ')
     .replace(/^[\s\-–—|:;,.]+|[\s\-–—|:;,|]+$/g, '')
@@ -90,7 +98,12 @@ export function analizoRreshtat(rreshtat, vitEmri) {
     );
 
     if (!eTitullIVlefshem(titulli)) {
-      if (data) dataNePritje = data; // rresht vetëm me datë
+      if (data) {
+        // rresht vetëm me datë: ose i përket titullit të mëparshëm pa datë (si në listën e aplikacionit:
+        // titulli, poshtë tij data), ose titullit që vjen më pas (data para titullit)
+        const e_meparshme = items[items.length - 1];
+        if (e_meparshme && !e_meparshme.data && !dataNePritje) e_meparshme.data = data; else dataNePritje = data;
+      }
       continue;
     }
     const fjalet = pa(titulli).split(/[^a-z]+/).filter(Boolean);
@@ -249,7 +262,42 @@ async function krijoWorkerin(onProgres) {
 
 // OCR me disa kalime: origjinali → gri i shtrirë → prag lokal → tekst i shpërndarë. Ndalon sapo
 // gjen tekst të mjaftueshëm; përndryshe kthen rezultatin më të mirë.
+// OCR-ja native e Android-it (Google ML Kit, offline) — shumë më e besueshme se Tesseract në WebView.
+async function ocrNative(canvas) {
+  const { Capacitor } = await import('@capacitor/core');
+  if (!Capacitor.isNativePlatform()) return '';
+  try {
+    const { CapacitorPluginMlKitTextRecognition: P } = await import('@pantrist/capacitor-plugin-ml-kit-text-recognition');
+    const base64Image = canvas.toDataURL('image/jpeg', 0.92).split(',')[1];
+    const r = await P.detectText({ base64Image, rotation: 0 });
+    // rreshtat sipas pozicionit vertikal (blloqet vijnë shpesh të ndara në kolona/pika)
+    const rreshta = [];
+    for (const b of r.blocks || []) for (const l of b.lines || []) {
+      const bb = l.boundingBox || { top: 0, left: 0, bottom: 0 };
+      rreshta.push({ t: l.text, y: (bb.top + bb.bottom) / 2, x: bb.left || 0, h: (bb.bottom - bb.top) || 1 });
+    }
+    if (!rreshta.length) return r.text || '';
+    rreshta.sort((a, b) => a.y - b.y);
+    const grupe = [];
+    for (const l of rreshta) {
+      const g = grupe[grupe.length - 1];
+      if (g && Math.abs(g.y - l.y) < Math.min(g.h, l.h) * 0.5) { g.pjeset.push(l); g.y = (g.y + l.y) / 2; }
+      else grupe.push({ y: l.y, h: l.h, pjeset: [l] });
+    }
+    return grupe.map(g => g.pjeset.sort((a, b) => a.x - b.x).map(p => p.t).join('  ')).join('\n');
+  } catch (e) {
+    console.warn('ML Kit nuk u përdor:', e);
+    return '';
+  }
+}
+
 async function ocrFoto(canvas, onProgres) {
+  const nativ = await ocrNative(canvas);
+  if (sasiaTekstit(nativ) >= 8) return nativ;
+  return ocrTesseract(canvas, onProgres);
+}
+
+async function ocrTesseract(canvas, onProgres) {
   let kalimi = 0;
   const NR = 4;
   const worker = await krijoWorkerin(p => onProgres && onProgres((kalimi + p) / NR));
