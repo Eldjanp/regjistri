@@ -475,8 +475,9 @@ table.regjistri-tabele thead th { background: #F5F3FC; font-size: 11px; color: v
 .importo-rresht input[type=date] { margin-top: 6px; width: auto; padding: 7px 10px; font-size: 14px; }
 .importo-pa-date { display: block; font-size: 12px; font-weight: 700; color: #E8590C; margin-top: 4px; }
 .importo-teksti { margin-bottom: 14px; font-size: 13px; }
-.importo-teksti summary { color: var(--marka); font-weight: 700; padding: 6px 0; }
-.importo-teksti pre { white-space: pre-wrap; max-height: 160px; overflow: auto; background: #F5F6FA; padding: 10px; border-radius: 10px; font-size: 12px; }
+.importo-teksti-titull { color: var(--marka); font-weight: 700; padding: 6px 0; }
+.importo-teksti textarea { width: 100%; box-sizing: border-box; min-height: 140px; max-height: 40vh; overflow: auto; resize: vertical; background: #F5F6FA; border: 1px solid #E1E4EF; padding: 10px; border-radius: 10px; font-size: 13px; font-family: inherit; }
+.buton-dyte { width: 100%; margin-top: 8px; padding: 11px; border-radius: 12px; border: 2px solid var(--marka); background: #fff; color: var(--marka); font-weight: 800; font-size: 14px; }
 
 /* ---------- Numruesi i temave të hedhura ---------- */
 .numruesi-temave { background: var(--marka-zbehte); border-radius: 14px; padding: 11px 14px; margin-bottom: 14px; }

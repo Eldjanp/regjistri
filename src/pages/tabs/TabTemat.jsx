@@ -79,6 +79,12 @@ export default function TabTemat({ klaseId, lendeId, vitId, vitEmri, lendeEmri }
       setImp({ faza: 'gabim', emri: file.name, mesazhi: err && err.message ? err.message : String(err) });
     }
   }
+  function rianalizo() {
+    const rreshta = imp.tekstiIPlote.split(/\r?\n/).map(l => [l]);
+    const gjetur = analizoRreshtat(rreshta, vitEmri);
+    const parazgjedhja = muajKyc ? `${muajKyc}-01` : sotISO();
+    setImp(x => ({ ...x, items: gjetur.map(g => ({ ...g, paDate: !g.data, data: g.data || parazgjedhja })) }));
+  }
   const ndryshoItem = (id, ndryshim) => setImp(x => ({ ...x, items: x.items.map(i => i.id === id ? { ...i, ...ndryshim } : i) }));
 
   async function importoTemat() {
@@ -177,8 +183,7 @@ export default function TabTemat({ klaseId, lendeId, vitId, vitEmri, lendeEmri }
       {temat && temat.length > 0 && (
         <button className="buton-kopjo" onClick={hapKopjimin}>⧉ Kopjo temat te klasa të tjera</button>
       )}
-      <input ref={inputSkedari} type="file" hidden onChange={zgjidhurSkedar}
-        accept="image/*,.png,.jpg,.jpeg,.pdf,.docx,.xlsx,.xls,.ods,.csv,.txt" />
+      <input ref={inputSkedari} type="file" hidden onChange={zgjidhurSkedar} />
       <button className="fab fab-importo" onClick={() => inputSkedari.current && inputSkedari.current.click()} aria-label="Importo tema nga skedar">⬆</button>
       <button className="fab" onClick={hapPerShtim}>+</button>
 
@@ -240,10 +245,18 @@ export default function TabTemat({ klaseId, lendeId, vitId, vitEmri, lendeEmri }
                   </div>
                 ))}
               </div>
-              <details className="importo-teksti">
-                <summary>Teksti i lexuar nga skedari</summary>
-                <pre>{imp.tekstiIPlote}</pre>
-              </details>
+              <div className="importo-teksti">
+                <div className="importo-teksti-titull">
+                  {imp.tekstiIPlote.trim() ? 'Teksti i lexuar nga skedari (mund ta korrigjosh)' : 'Nuk u lexua asnjë tekst nga skedari. Provo një foto më të qartë, ose shkruaj/ngjit temat këtu, një për rresht (p.sh. 05.01.2027 - Titulli i temës):'}
+                </div>
+                <textarea
+                  rows={8}
+                  value={imp.tekstiIPlote}
+                  onChange={e => setImp(x => ({ ...x, tekstiIPlote: e.target.value }))}
+                  placeholder="05.01.2027 - Hyrje në kompjuter"
+                />
+                <button className="buton-dyte" type="button" onClick={rianalizo}>↻ Gjej temat nga ky tekst</button>
+              </div>
               <button className="buton-plote" onClick={importoTemat} disabled={!imp.items.some(i => i.zgjedhur && i.titulli.trim() && i.data)}>
                 Importo {imp.items.filter(i => i.zgjedhur).length} tema
               </button>

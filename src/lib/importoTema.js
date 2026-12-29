@@ -161,8 +161,10 @@ async function fotoNeCanvas(file) {
     });
     w = burimi.naturalWidth; h = burimi.naturalHeight; pastro = () => URL.revokeObjectURL(url);
   }
-  const MAKS = 2200;
-  const shk = Math.min(1, MAKS / Math.max(w, h));
+  // Pamjet e ekranit/fotot e vogla zmadhohen (OCR lexon më mirë tekstin ~30px+), të mëdhatë zvogëlohen.
+  const MAKS = 3200, MIN_ANA = 1800;
+  let shk = Math.min(w, h) < MIN_ANA ? Math.min(2.5, MIN_ANA / Math.min(w, h)) : 1;
+  shk = Math.min(shk, MAKS / Math.max(w, h));
   const canvas = document.createElement('canvas');
   canvas.width = Math.max(1, Math.round(w * shk));
   canvas.height = Math.max(1, Math.round(h * shk));
@@ -174,10 +176,68 @@ async function fotoNeCanvas(file) {
   return canvas;
 }
 
-async function ocrFoto(burimi, onProgres) {
+// Përgatit variante të figurës për OCR: nivele gri të shtrira (me kthim kur sfondi është i errët)
+// dhe një version me prag lokal (për foto me dritë të pabarabartë, hije, tabela).
+function variantetEFigures(canvas) {
+  const w = canvas.width, h = canvas.height;
+  const ctx = canvas.getContext('2d');
+  const id = ctx.getImageData(0, 0, w, h), d = id.data;
+  const gri = new Uint8ClampedArray(w * h);
+  const hist = new Uint32Array(256);
+  let shuma = 0;
+  for (let i = 0, k = 0; i < d.length; i += 4, k++) {
+    const g = Math.round(0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]);
+    gri[k] = g; hist[g]++; shuma += g;
+  }
+  const n = w * h;
+  const ulet = shuma / n < 120; // sfond i errët → ktheje
+  let lo = 0, hi = 255, c = 0;
+  for (let v = 0; v < 256; v++) { c += hist[v]; if (c >= n * 0.01) { lo = v; break; } }
+  c = 0;
+  for (let v = 255; v >= 0; v--) { c += hist[v]; if (c >= n * 0.01) { hi = v; break; } }
+  if (hi - lo < 20) { lo = 0; hi = 255; }
+  const A = new Uint8ClampedArray(w * h);
+  for (let k = 0; k < n; k++) {
+    let v = ((gri[k] - lo) * 255) / (hi - lo);
+    v = v < 0 ? 0 : v > 255 ? 255 : v;
+    A[k] = ulet ? 255 - v : v;
+  }
+  const dalje = arr => {
+    const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    const cx = cv.getContext('2d'), o = cx.createImageData(w, h);
+    for (let k = 0, i = 0; k < n; k++, i += 4) { o.data[i] = o.data[i + 1] = o.data[i + 2] = arr[k]; o.data[i + 3] = 255; }
+    cx.putImageData(o, 0, 0);
+    return cv;
+  };
+  // prag lokal me imazh integral
+  const integ = new Float64Array((w + 1) * (h + 1));
+  for (let y = 0; y < h; y++) {
+    let rresht = 0;
+    for (let x = 0; x < w; x++) {
+      rresht += A[y * w + x];
+      integ[(y + 1) * (w + 1) + x + 1] = integ[y * (w + 1) + x + 1] + rresht;
+    }
+  }
+  const r = Math.max(12, Math.round(Math.min(w, h) / 40));
+  const B = new Uint8ClampedArray(w * h);
+  for (let y = 0; y < h; y++) {
+    const y0 = Math.max(0, y - r), y1 = Math.min(h, y + r + 1);
+    for (let x = 0; x < w; x++) {
+      const x0 = Math.max(0, x - r), x1 = Math.min(w, x + r + 1);
+      const sum = integ[y1 * (w + 1) + x1] - integ[y0 * (w + 1) + x1] - integ[y1 * (w + 1) + x0] + integ[y0 * (w + 1) + x0];
+      const mes = sum / ((x1 - x0) * (y1 - y0));
+      B[y * w + x] = A[y * w + x] < mes * 0.88 ? 0 : 255;
+    }
+  }
+  return { gri: dalje(A), prag: dalje(B) };
+}
+
+const sasiaTekstit = t => (t.match(/[A-Za-z0-9ËëÇçÀ-ÿ]/g) || []).length;
+
+async function krijoWorkerin(onProgres) {
   const { createWorker } = await import('tesseract.js');
   const baza = new URL('ocr/', document.baseURI).href;
-  const worker = await createWorker(['sqi', 'eng'], 1, {
+  return createWorker(['sqi', 'eng'], 1, {
     workerPath: baza + 'worker.min.js',
     corePath: baza,
     langPath: baza + 'lang',
@@ -185,10 +245,77 @@ async function ocrFoto(burimi, onProgres) {
     workerBlobURL: false,
     logger: m => { if (m.status === 'recognizing text' && onProgres) onProgres(m.progress); },
   });
+}
+
+// OCR me disa kalime: origjinali → gri i shtrirë → prag lokal → tekst i shpërndarë. Ndalon sapo
+// gjen tekst të mjaftueshëm; përndryshe kthen rezultatin më të mirë.
+async function ocrFoto(canvas, onProgres) {
+  let kalimi = 0;
+  const NR = 4;
+  const worker = await krijoWorkerin(p => onProgres && onProgres((kalimi + p) / NR));
+  const PSM = { AUTO: '3', BLLOK: '6', SPARSE: '11' };
   try {
-    const { data } = await worker.recognize(burimi);
-    return data.text;
+    let mire = '';
+    const provo = async (cv, psm) => {
+      await worker.setParameters({ tessedit_pageseg_mode: psm, preserve_interword_spaces: '1' });
+      const { data } = await worker.recognize(cv);
+      kalimi++;
+      const t = data.text || '';
+      if (sasiaTekstit(t) > sasiaTekstit(mire)) mire = t;
+      return sasiaTekstit(mire) >= 60;
+    };
+    if (await provo(canvas, PSM.AUTO)) return mire;
+    let v;
+    try { v = variantetEFigures(canvas); } catch { v = null; }
+    if (v) {
+      if (await provo(v.gri, PSM.BLLOK)) return mire;
+      if (await provo(v.prag, PSM.AUTO)) return mire;
+      await provo(v.gri, PSM.SPARSE);
+    }
+    return mire;
   } finally { await worker.terminate(); }
+}
+
+// ODT/ODP (LibreOffice) dhe PPTX (PowerPoint) janë ZIP me XML — nxirret teksti nga paragrafët.
+async function lexoZipXml(buf, tipi) {
+  const JSZip = (await import('jszip')).default;
+  const zip = await JSZip.loadAsync(buf);
+  const rr = [];
+  const nga = x => new DOMParser().parseFromString(x, 'application/xml');
+  if (tipi === 'pptx') {
+    const slidet = Object.keys(zip.files).filter(f => /^ppt\/slides\/slide\d+\.xml$/.test(f))
+      .sort((a, b) => parseInt(a.match(/(\d+)\.xml/)[1], 10) - parseInt(b.match(/(\d+)\.xml/)[1], 10));
+    for (const f of slidet) {
+      const doc = nga(await zip.files[f].async('string'));
+      doc.querySelectorAll('tr').forEach(tr => rr.push([...tr.querySelectorAll('tc')].map(tc => tc.textContent)));
+      [...doc.getElementsByTagName('a:p')].forEach(par => {
+        if (par.closest && par.closest('tc')) return;
+        const t = [...par.getElementsByTagName('a:t')].map(x => x.textContent).join('');
+        if (t.trim()) rr.push([t]);
+      });
+    }
+  } else {
+    const doc = nga(await zip.files['content.xml'].async('string'));
+    const rreshtaTabeles = new Set();
+    [...doc.getElementsByTagName('table:table-row')].forEach(tr => {
+      const qel = [...tr.getElementsByTagName('table:table-cell')].map(c => c.textContent);
+      if (qel.some(x => x.trim())) { rr.push(qel); rreshtaTabeles.add(tr); }
+    });
+    [...doc.getElementsByTagName('text:p'), ...doc.getElementsByTagName('text:h')].forEach(par => {
+      let q = par.parentNode, ndaj = false;
+      while (q) { if (q.nodeName === 'table:table-cell') { ndaj = true; break; } q = q.parentNode; }
+      if (!ndaj && par.textContent.trim()) rr.push([par.textContent]);
+    });
+  }
+  return rr;
+}
+
+function lexoRtf(tekst) {
+  return tekst
+    .replace(/\\'([0-9a-f]{2})/gi, (_, h) => String.fromCharCode(parseInt(h, 16)))
+    .replace(/\\u(-?\d+)\??/g, (_, n) => String.fromCharCode(n < 0 ? n + 65536 : +n))
+    .replace(/\\(par|line|row)\b ?/g, '\n').replace(/\\tab ?/g, '\t').replace(/\\cell ?/g, ' | ')
+    .replace(/\{\\\*[^{}]*\}/g, '').replace(/\\[a-z]+-?\d* ?/gi, '').replace(/[{}]/g, '');
 }
 
 async function lexoPdf(buf, onProgres) {
@@ -241,7 +368,9 @@ async function lexoPdf(buf, onProgres) {
 export async function lexoSkedarin(file, onProgres) {
   const ext = shtrirja(file);
   let rreshta;
-  if (['png', 'jpg', 'jpeg', 'webp', 'bmp', 'gif'].includes(ext) || file.type.startsWith('image/')) {
+  if (['heic', 'heif'].includes(ext) || /hei[cf]/.test(file.type)) {
+    throw new Error('Formati HEIC/HEIF nuk lexohet këtu. Bëje foton JPG/PNG (ose bëj pamje ekrani) dhe provo përsëri.');
+  } else if (['png', 'jpg', 'jpeg', 'jfif', 'webp', 'bmp', 'gif', 'avif', 'tif', 'tiff'].includes(ext) || file.type.startsWith('image/')) {
     rreshta = rreshtaNgaTeksti(await ocrFoto(await fotoNeCanvas(file), onProgres));
   } else if (ext === 'pdf') {
     rreshta = await lexoPdf(await file.arrayBuffer(), onProgres);
@@ -249,14 +378,25 @@ export async function lexoSkedarin(file, onProgres) {
     rreshta = await lexoDocx(await file.arrayBuffer());
   } else if (ext === 'doc') {
     throw new Error('Formati i vjetër .doc nuk lexohet. Ruaje skedarin si .docx (Word → Save As) dhe provo përsëri.');
-  } else if (['xlsx', 'xls', 'xlsm', 'ods'].includes(ext)) {
+  } else if (['xlsx', 'xls', 'xlsm', 'xlsb'].includes(ext)) {
     rreshta = await lexoExcel(await file.arrayBuffer(), 'array');
   } else if (ext === 'csv') {
     rreshta = await lexoExcel(await file.text(), 'string');
-  } else if (ext === 'txt' || file.type.startsWith('text/')) {
+  } else if (ext === 'odt' || ext === 'ods' || ext === 'odp') {
+    rreshta = await lexoZipXml(await file.arrayBuffer(), 'odf');
+  } else if (ext === 'pptx') {
+    rreshta = await lexoZipXml(await file.arrayBuffer(), 'pptx');
+  } else if (ext === 'rtf') {
+    rreshta = rreshtaNgaTeksti(lexoRtf(await file.text()));
+  } else if (ext === 'html' || ext === 'htm') {
+    const doc = new DOMParser().parseFromString(await file.text(), 'text/html');
+    rreshta = [];
+    doc.querySelectorAll('tr').forEach(tr => rreshta.push([...tr.children].map(td => td.textContent)));
+    if (!rreshta.length) rreshta = rreshtaNgaTeksti(doc.body.innerText || doc.body.textContent || '');
+  } else if (['txt', 'md', 'tsv', 'json', 'log'].includes(ext) || file.type.startsWith('text/')) {
     rreshta = rreshtaNgaTeksti(await file.text());
   } else {
-    throw new Error(`Formati ".${ext}" nuk mbështetet. Përdor foto, Word (.docx), Excel, PDF, CSV ose TXT.`);
+    throw new Error(`Formati ".${ext}" nuk mbështetet. Përdor foto, Word (.docx), Excel, PDF, PowerPoint, ODT, RTF, CSV ose TXT.`);
   }
   return { rreshta, tekstiIPlote: rreshta.map(r => r.join(' | ')).join('\n') };
 }
