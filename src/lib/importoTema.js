@@ -157,23 +157,35 @@ async function lexoExcel(buf, tipi) {
   return rr;
 }
 
-// Foton e kamerës (JPG i madh, me rrotullim EXIF) e kthen në një canvas të zvogëluar që Tesseract
-// e lexon pa problem; i dërguar drejtpërdrejt si File, në Android jep "Error attempting to read image".
-async function fotoNeCanvas(file) {
-  let burimi, w, h, pastro = () => {};
-  try {
-    burimi = await createImageBitmap(file, { imageOrientation: 'from-image' });
-    w = burimi.width; h = burimi.height; pastro = () => burimi.close && burimi.close();
-  } catch {
-    const url = URL.createObjectURL(file);
-    burimi = await new Promise((ok, no) => {
-      const im = new Image();
-      im.onload = () => ok(im);
-      im.onerror = () => no(new Error('Fotoja nuk u hap. Provo një foto tjetër (JPG ose PNG).'));
-      im.src = url;
-    });
-    w = burimi.naturalWidth; h = burimi.naturalHeight; pastro = () => URL.revokeObjectURL(url);
-  }
+// Detaje teknike të leximit të fotos (shfaqen nëse nuk lexohet asnjë tekst, për të gjetur shkakun).
+export const DBG = [];
+const dbg = t => { DBG.push(t); try { console.log('[OCR]', t); } catch { /* */ } };
+
+const lexoSiDataUrl = file => new Promise((ok, no) => {
+  const fr = new FileReader();
+  fr.onload = () => ok(fr.result);
+  fr.onerror = () => no(new Error('FileReader dështoi'));
+  fr.readAsDataURL(file);
+});
+
+const ngaImg = src => new Promise((ok, no) => {
+  const im = new Image();
+  im.onload = () => ok(im);
+  im.onerror = () => no(new Error('Image nuk e hapi fotot'));
+  im.src = src;
+});
+
+// Statistika e canvas-it (për të zbuluar figurë bosh/të zezë/të bardhë)
+function statCanvas(cv) {
+  const t = document.createElement('canvas'); t.width = 64; t.height = 64;
+  const c = t.getContext('2d'); c.drawImage(cv, 0, 0, 64, 64);
+  const d = c.getImageData(0, 0, 64, 64).data;
+  let s1 = 0, s2 = 0; const n = 64 * 64;
+  for (let i = 0; i < d.length; i += 4) { const g = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]; s1 += g; s2 += g * g; }
+  const mes = s1 / n; return { mes: Math.round(mes), std: Math.round(Math.sqrt(Math.max(0, s2 / n - mes * mes))) };
+}
+
+function vizatoNeCanvas(burimi, w, h) {
   // Pamjet e ekranit/fotot e vogla zmadhohen (OCR lexon më mirë tekstin ~30px+), të mëdhatë zvogëlohen.
   const MAKS = 3200, MIN_ANA = 1800;
   let shk = Math.min(w, h) < MIN_ANA ? Math.min(2.5, MIN_ANA / Math.min(w, h)) : 1;
@@ -185,8 +197,36 @@ async function fotoNeCanvas(file) {
   ctx.fillStyle = '#fff';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.drawImage(burimi, 0, 0, canvas.width, canvas.height);
-  pastro();
   return canvas;
+}
+
+// Foton e kthen në canvas të përshtatshëm për OCR. Provon disa mënyra dekodimi, sepse WebView-ja e
+// disa telefonave kthen figurë bosh nga createImageBitmap ose nga blob-URL.
+async function fotoNeCanvas(file) {
+  dbg(`skedari: ${file.name}, ${file.size} bajt, lloji "${file.type}"`);
+  const mënyrat = [
+    ['createImageBitmap', async () => {
+      const bm = await createImageBitmap(file, { imageOrientation: 'from-image' });
+      const cv = vizatoNeCanvas(bm, bm.width, bm.height); bm.close && bm.close(); return cv;
+    }],
+    ['FileReader+Image', async () => { const im = await ngaImg(await lexoSiDataUrl(file)); return vizatoNeCanvas(im, im.naturalWidth, im.naturalHeight); }],
+    ['blobURL+Image', async () => {
+      const u = URL.createObjectURL(file);
+      try { const im = await ngaImg(u); return vizatoNeCanvas(im, im.naturalWidth, im.naturalHeight); } finally { URL.revokeObjectURL(u); }
+    }],
+  ];
+  let fundit = null;
+  for (const [emri, fn] of mënyrat) {
+    try {
+      const cv = await fn();
+      const st = statCanvas(cv);
+      dbg(`dekodimi ${emri}: ${cv.width}x${cv.height}, ndriçimi ${st.mes}, kontrasti ${st.std}`);
+      if (st.std >= 3) return cv; // ka përmbajtje
+      fundit = fundit || cv;
+    } catch (e) { dbg(`dekodimi ${emri} dështoi: ${e && e.message}`); }
+  }
+  if (fundit) return fundit;
+  throw new Error('Fotoja nuk u hap. Provo një foto tjetër (JPG ose PNG).');
 }
 
 // Përgatit variante të figurës për OCR: nivele gri të shtrira (me kthim kur sfondi është i errët)
@@ -263,38 +303,71 @@ async function krijoWorkerin(onProgres) {
 // OCR me disa kalime: origjinali → gri i shtrirë → prag lokal → tekst i shpërndarë. Ndalon sapo
 // gjen tekst të mjaftueshëm; përndryshe kthen rezultatin më të mirë.
 // OCR-ja native e Android-it (Google ML Kit, offline) — shumë më e besueshme se Tesseract në WebView.
-async function ocrNative(canvas) {
-  const { Capacitor } = await import('@capacitor/core');
-  if (!Capacitor.isNativePlatform()) return '';
-  try {
-    const { CapacitorPluginMlKitTextRecognition: P } = await import('@pantrist/capacitor-plugin-ml-kit-text-recognition');
-    const base64Image = canvas.toDataURL('image/jpeg', 0.92).split(',')[1];
-    const r = await P.detectText({ base64Image, rotation: 0 });
-    // rreshtat sipas pozicionit vertikal (blloqet vijnë shpesh të ndara në kolona/pika)
-    const rreshta = [];
-    for (const b of r.blocks || []) for (const l of b.lines || []) {
-      const bb = l.boundingBox || { top: 0, left: 0, bottom: 0 };
-      rreshta.push({ t: l.text, y: (bb.top + bb.bottom) / 2, x: bb.left || 0, h: (bb.bottom - bb.top) || 1 });
-    }
-    if (!rreshta.length) return r.text || '';
-    rreshta.sort((a, b) => a.y - b.y);
-    const grupe = [];
-    for (const l of rreshta) {
-      const g = grupe[grupe.length - 1];
-      if (g && Math.abs(g.y - l.y) < Math.min(g.h, l.h) * 0.5) { g.pjeset.push(l); g.y = (g.y + l.y) / 2; }
-      else grupe.push({ y: l.y, h: l.h, pjeset: [l] });
-    }
-    return grupe.map(g => g.pjeset.sort((a, b) => a.x - b.x).map(p => p.t).join('  ')).join('\n');
-  } catch (e) {
-    console.warn('ML Kit nuk u përdor:', e);
-    return '';
+const presim = ms => new Promise(r => setTimeout(r, ms));
+
+function tekstNgaMlKit(r) {
+  // rreshtat sipas pozicionit vertikal (blloqet vijnë shpesh të ndara në kolona/pika)
+  const rreshta = [];
+  for (const b of r.blocks || []) for (const l of b.lines || []) {
+    const bb = l.boundingBox || { top: 0, left: 0, bottom: 0 };
+    rreshta.push({ t: l.text, y: (bb.top + bb.bottom) / 2, x: bb.left || 0, h: (bb.bottom - bb.top) || 1 });
   }
+  if (!rreshta.length) return r.text || '';
+  rreshta.sort((a, b) => a.y - b.y);
+  const grupe = [];
+  for (const l of rreshta) {
+    const g = grupe[grupe.length - 1];
+    if (g && Math.abs(g.y - l.y) < Math.min(g.h, l.h) * 0.5) { g.pjeset.push(l); g.y = (g.y + l.y) / 2; }
+    else grupe.push({ y: l.y, h: l.h, pjeset: [l] });
+  }
+  return grupe.map(g => g.pjeset.sort((a, b) => a.x - b.x).map(p => p.t).join('  ')).join('\n');
 }
 
-async function ocrFoto(canvas, onProgres) {
-  const nativ = await ocrNative(canvas);
+async function ocrNative(canvas, file) {
+  let Capacitor;
+  try { ({ Capacitor } = await import('@capacitor/core')); } catch { return ''; }
+  if (!Capacitor.isNativePlatform()) { dbg('ML Kit: jo në aplikacion native'); return ''; }
+  let P;
+  try {
+    ({ CapacitorPluginMlKitTextRecognition: P } = await import('@pantrist/capacitor-plugin-ml-kit-text-recognition'));
+  } catch (e) { dbg(`ML Kit: plugin-i nuk u ngarkua: ${e && e.message}`); return ''; }
+  // dy hyrje: figura e ripunuar (canvas) dhe skedari origjinal
+  const hyrjet = [['canvas', () => Promise.resolve(canvas.toDataURL('image/jpeg', 0.92).split(',')[1])]];
+  if (file && file.size < 9e6) hyrjet.push(['origjinali', async () => (await lexoSiDataUrl(file)).split(',')[1]]);
+  let mire = '';
+  for (const [emri, merr] of hyrjet) {
+    for (let prov = 1; prov <= 3; prov++) {
+      try {
+        const base64Image = await merr();
+        const r = await P.detectText({ base64Image, rotation: 0 });
+        const t = tekstNgaMlKit(r);
+        dbg(`ML Kit (${emri}): ${sasiaTekstit(t)} shkronja/shifra`);
+        if (sasiaTekstit(t) > sasiaTekstit(mire)) mire = t;
+        break;
+      } catch (e) {
+        const msg = (e && (e.message || e.errorMessage)) || String(e);
+        dbg(`ML Kit (${emri}) gabim: ${msg}`);
+        // modeli shkarkohet nga Google Play Services herën e parë — pritet pak dhe riprovohet
+        if (/download|model|wait/i.test(msg) && prov < 3) { await presim(4000); continue; }
+        break;
+      }
+    }
+    if (sasiaTekstit(mire) >= 8) break;
+  }
+  return mire;
+}
+
+async function ocrFoto(canvas, onProgres, file) {
+  const nativ = await ocrNative(canvas, file);
   if (sasiaTekstit(nativ) >= 8) return nativ;
-  return ocrTesseract(canvas, onProgres);
+  try {
+    const t = await ocrTesseract(canvas, onProgres);
+    dbg(`Tesseract: ${sasiaTekstit(t)} shkronja/shifra`);
+    return t;
+  } catch (e) {
+    dbg(`Tesseract gabim: ${e && (e.message || e)}`);
+    return nativ;
+  }
 }
 
 async function ocrTesseract(canvas, onProgres) {
@@ -419,7 +492,10 @@ export async function lexoSkedarin(file, onProgres) {
   if (['heic', 'heif'].includes(ext) || /hei[cf]/.test(file.type)) {
     throw new Error('Formati HEIC/HEIF nuk lexohet këtu. Bëje foton JPG/PNG (ose bëj pamje ekrani) dhe provo përsëri.');
   } else if (['png', 'jpg', 'jpeg', 'jfif', 'webp', 'bmp', 'gif', 'avif', 'tif', 'tiff'].includes(ext) || file.type.startsWith('image/')) {
-    rreshta = rreshtaNgaTeksti(await ocrFoto(await fotoNeCanvas(file), onProgres));
+    DBG.length = 0;
+    const cv = await fotoNeCanvas(file);
+    window.__ocrCanvas = cv;
+    rreshta = rreshtaNgaTeksti(await ocrFoto(cv, onProgres, file));
   } else if (ext === 'pdf') {
     rreshta = await lexoPdf(await file.arrayBuffer(), onProgres);
   } else if (ext === 'docx' || ext === 'docm') {
@@ -446,5 +522,5 @@ export async function lexoSkedarin(file, onProgres) {
   } else {
     throw new Error(`Formati ".${ext}" nuk mbështetet. Përdor foto, Word (.docx), Excel, PDF, PowerPoint, ODT, RTF, CSV ose TXT.`);
   }
-  return { rreshta, tekstiIPlote: rreshta.map(r => r.join(' | ')).join('\n') };
+  return { rreshta, tekstiIPlote: rreshta.map(r => r.join(' | ')).join('\n'), detaje: DBG.join('\n') };
 }

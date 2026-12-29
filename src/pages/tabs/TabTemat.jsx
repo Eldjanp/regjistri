@@ -68,11 +68,11 @@ export default function TabTemat({ klaseId, lendeId, vitId, vitEmri, lendeEmri }
     if (!file) return;
     setImp({ faza: 'duke', emri: file.name, progresi: null });
     try {
-      const { rreshta, tekstiIPlote } = await lexoSkedarin(file, p => setImp(x => x && ({ ...x, progresi: p })));
+      const { rreshta, tekstiIPlote, detaje } = await lexoSkedarin(file, p => setImp(x => x && ({ ...x, progresi: p })));
       const gjetur = analizoRreshtat(rreshta, vitEmri);
       const parazgjedhja = muajKyc ? `${muajKyc}-01` : sotISO();
       setImp({
-        faza: 'rishikim', emri: file.name, tekstiIPlote,
+        faza: 'rishikim', emri: file.name, tekstiIPlote, detaje,
         items: gjetur.map(g => ({ ...g, paDate: !g.data, data: g.data || parazgjedhja })),
       });
     } catch (err) {
@@ -256,6 +256,9 @@ export default function TabTemat({ klaseId, lendeId, vitId, vitEmri, lendeEmri }
                   placeholder="05.01.2027 - Hyrje në kompjuter"
                 />
                 <button className="buton-dyte" type="button" onClick={rianalizo}>↻ Gjej temat nga ky tekst</button>
+                {!imp.tekstiIPlote.trim() && imp.detaje && (
+                  <details className="importo-detaje"><summary>Detaje teknike (dërgoji mbështetjes)</summary><pre>{imp.detaje}</pre></details>
+                )}
               </div>
               <button className="buton-plote" onClick={importoTemat} disabled={!imp.items.some(i => i.zgjedhur && i.titulli.trim() && i.data)}>
                 Importo {imp.items.filter(i => i.zgjedhur).length} tema

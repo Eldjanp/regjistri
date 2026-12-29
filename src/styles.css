@@ -486,3 +486,6 @@ table.regjistri-tabele thead th { background: #F5F3FC; font-size: 11px; color: v
 .numruesi-bar { height: 7px; background: #fff; border-radius: 6px; margin-top: 8px; overflow: hidden; }
 .numruesi-bar > div { height: 100%; background: linear-gradient(90deg, #D99A1E, #FFD76A); border-radius: 6px; transition: width .3s; }
 .numruesi-temave.teper .numruesi-rresht b { color: #E8590C; }
+
+.importo-detaje { margin-top: 10px; font-size: 12px; }
+.importo-detaje pre { white-space: pre-wrap; background: #F5F6FA; padding: 8px; border-radius: 8px; max-height: 30vh; overflow: auto; }
