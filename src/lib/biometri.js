@@ -24,11 +24,10 @@ export function refuzoOfrimin() { shkruaj(CELESI_REFUZUAR, '1'); }
 
 async function verifiko(arsyeja) {
   await BiometricAuth.authenticate({
-    reason: arsyeja,
+    // Titulli i aplikacionit shfaqet tashmë nga sistemi; këtu vetëm një tekst, pa përsëritje.
     cancelTitle: 'Anulo',
     allowDeviceCredential: false,
-    androidTitle: 'Regjistri Digjital Shkollor',
-    androidSubtitle: arsyeja,
+    androidTitle: arsyeja,
   });
 }
 

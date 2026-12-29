@@ -144,6 +144,36 @@ async function lexoExcel(buf, tipi) {
   return rr;
 }
 
+// Foton e kamerës (JPG i madh, me rrotullim EXIF) e kthen në një canvas të zvogëluar që Tesseract
+// e lexon pa problem; i dërguar drejtpërdrejt si File, në Android jep "Error attempting to read image".
+async function fotoNeCanvas(file) {
+  let burimi, w, h, pastro = () => {};
+  try {
+    burimi = await createImageBitmap(file, { imageOrientation: 'from-image' });
+    w = burimi.width; h = burimi.height; pastro = () => burimi.close && burimi.close();
+  } catch {
+    const url = URL.createObjectURL(file);
+    burimi = await new Promise((ok, no) => {
+      const im = new Image();
+      im.onload = () => ok(im);
+      im.onerror = () => no(new Error('Fotoja nuk u hap. Provo një foto tjetër (JPG ose PNG).'));
+      im.src = url;
+    });
+    w = burimi.naturalWidth; h = burimi.naturalHeight; pastro = () => URL.revokeObjectURL(url);
+  }
+  const MAKS = 2200;
+  const shk = Math.min(1, MAKS / Math.max(w, h));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(w * shk));
+  canvas.height = Math.max(1, Math.round(h * shk));
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(burimi, 0, 0, canvas.width, canvas.height);
+  pastro();
+  return canvas;
+}
+
 async function ocrFoto(burimi, onProgres) {
   const { createWorker } = await import('tesseract.js');
   const baza = new URL('ocr/', document.baseURI).href;
@@ -212,7 +242,7 @@ export async function lexoSkedarin(file, onProgres) {
   const ext = shtrirja(file);
   let rreshta;
   if (['png', 'jpg', 'jpeg', 'webp', 'bmp', 'gif'].includes(ext) || file.type.startsWith('image/')) {
-    rreshta = rreshtaNgaTeksti(await ocrFoto(file, onProgres));
+    rreshta = rreshtaNgaTeksti(await ocrFoto(await fotoNeCanvas(file), onProgres));
   } else if (ext === 'pdf') {
     rreshta = await lexoPdf(await file.arrayBuffer(), onProgres);
   } else if (ext === 'docx' || ext === 'docm') {
